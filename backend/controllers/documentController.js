@@ -4,7 +4,7 @@ const { deleteCover } = require('../utils/documentCover');
 const prisma = require('../db');
 const fs = require('fs');
 const { sourceForDocument, deleteStoredFile } = require('../utils/documentStorage');
-const { canReadDocument, readableWhere, publicDocument } = require('../utils/documentAccess');
+const { canAccessDocument, readableWhere, publicDocument } = require('../utils/documentAccess');
 const { moderateDocument } = require('../utils/aiModerator');
 
 // ── Helper: generate thumbnail URL ───────────────────────────────────────────
@@ -34,6 +34,8 @@ const uploadDocument = async (req, res) => {
     const file = req.file;
     const userId = req.user.userId;
 
+    const visibility = req.body.visibility || 'PUBLIC';
+    if (!['PUBLIC', 'PRIVATE'].includes(visibility)) return res.status(400).json({ message: 'Quyền hiển thị không hợp lệ.' });
     // Validation
     if (!title || !title.trim()) return res.status(400).json({ message: "Tên tài liệu không được để trống" });
     if (title.trim().length > 200) return res.status(400).json({ message: "Tên tài liệu không được quá 200 ký tự" });
@@ -59,6 +61,7 @@ const uploadDocument = async (req, res) => {
         thumbnail_url: thumbnailUrl,
         category_id: parseInt(category_id),
         user_id: userId,
+        visibility,
         doc_type: validDocType
       }
     }));
@@ -147,7 +150,7 @@ const uploadDocument = async (req, res) => {
     })();
 
     // Thông báo cho những người đang follow user này
-    prisma.follow.findMany({
+    if (newDoc.visibility !== 'PRIVATE') prisma.follow.findMany({
       where: { following_id: userId },
       select: { follower_id: true }
     }).then(followers => {
@@ -158,7 +161,7 @@ const uploadDocument = async (req, res) => {
           prisma.notification.create({
             data: {
               user_id: f.follower_id,
-              content: `📄 ${u.name} vừa đăng tài liệu mới: "${newDoc.title}"`,
+              content: 'Một người bạn theo dõi vừa đăng tài liệu mới.',
               link: `/documents/${newDoc.id}`
             }
           })
@@ -209,7 +212,7 @@ const getDocumentById = async (req, res) => {
       }) : Promise.resolve(null)
     ]);
 
-    if (!canReadDocument(doc, req.user)) return res.status(404).json({ message: 'Tài liệu không tồn tại hoặc không có quyền xem.' });
+    if (!(await canAccessDocument(doc, req.user))) return res.status(404).json({ message: 'Tài liệu không tồn tại hoặc không có quyền xem.' });
 
     // Lấy tất cả thông báo từ admin (báo cáo đã xử lý) — chỉ trả về cho chủ tài liệu hoặc admin
     let adminNotices = [];
@@ -271,6 +274,7 @@ const getAllDocuments = async (req, res) => {
 
     const where = {
       status: 'APPROVED',
+      visibility: 'PUBLIC',
       deleted_at: null,
       removed_by_admin: false,
       ...(search && {
@@ -740,7 +744,7 @@ const getDownloadHistory = async (req, res) => {
       prisma.downloadHistory.count({ where: { user_id: userId } })
     ]);
 
-    res.json({ history: history.map(item => ({ ...item, document: canReadDocument(item.document, req.user) ? publicDocument(item.document) : null })), pagination: { total, page, totalPages: Math.ceil(total / limit) } });
+    res.json({ history: await Promise.all(history.map(async item => ({ ...item, document: await canAccessDocument(item.document, req.user) ? publicDocument(item.document) : null }))), pagination: { total, page, totalPages: Math.ceil(total / limit) } });
   } catch (error) {
     res.status(500).json({ message: "Lỗi server" });
   }
@@ -779,7 +783,7 @@ const getUserDocuments = async (req, res) => {
     const [user, documents] = await Promise.all([
       prisma.user.findUnique({ where: { id: parseInt(userId) }, select: { id: true, name: true, avatar_url: true, created_at: true } }),
       prisma.document.findMany({
-        where: { user_id: parseInt(userId), status: 'APPROVED', deleted_at: null, removed_by_admin: false },
+        where: { user_id: parseInt(userId), status: 'APPROVED', visibility: 'PUBLIC', deleted_at: null, removed_by_admin: false },
         include: { category: true },
         orderBy: { created_at: 'desc' }
       })

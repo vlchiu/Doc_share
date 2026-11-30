@@ -1,3 +1,4 @@
+import MessageInboxLink from "./MessageInboxLink";
 import Modal from "./Modal";
 import { useEffect, useState, useRef } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -16,6 +17,7 @@ import {
   LogOut,
   Bookmark,
   FolderOpen,
+  Users,
   UploadCloud,
   Download,
   Trash2,
@@ -27,6 +29,8 @@ const items = [
   ["/", "Trang chủ", Home],
   ["/documents", "Tài liệu", FileText],
   ["/collections", "Bộ sưu tập", FolderOpen],
+  ["/groups", "Nhóm học tập", Users],
+  ["/messages", "Tin nhắn", MessageCircle],
   ["/ai-chat", "AI Chat", MessageCircle],
   ["/web-search", "Web Search", Globe],
   ["/vip", "VIP", Crown],
@@ -169,6 +173,7 @@ export default function AppShell({ user, children }) {
           />
         </form>
         <div className="relative flex items-center gap-3">
+          {authenticated && <MessageInboxLink key={user?.id} />}
           {authenticated && <NotificationBell />}
           {authenticated ? (
             <>
@@ -217,6 +222,7 @@ export default function AppShell({ user, children }) {
                       ["/my-documents", "Tài liệu của tôi", FileText],
                       ["/saved-documents", "Tài liệu đã lưu", Bookmark],
                       ["/collections", "Bộ sưu tập", FolderOpen],
+  ["/groups", "Nhóm học tập", Users],
                       ["/download-history", "Lịch sử tải xuống", Download],
                       ["/trash", "Thùng rác", Trash2],
                     ].map(([to, label, Icon]) => {

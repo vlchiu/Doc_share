@@ -47,6 +47,7 @@ const DOC_TYPES = [
 ];
 
 function Upload() {
+  const [visibility, setVisibility] = useState("PUBLIC");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [file, setFile] = useState(null);
@@ -147,6 +148,7 @@ function Upload() {
     setLoading(true);
 
     const formData = new FormData();
+    formData.append("visibility", visibility);
     formData.append("title", title);
     formData.append("description", description);
     formData.append("category_id", categoryId);
@@ -334,6 +336,12 @@ function Upload() {
               })}
             </div>
           </div>
+
+          <label className="mb-4 block text-sm">Quyền hiển thị tài liệu
+            <select className="ds-input mt-2 w-full" value={visibility} onChange={e => setVisibility(e.target.value)}>
+              <option value="PUBLIC">Công khai sau khi duyệt</option><option value="PRIVATE">Riêng tư / chia sẻ qua nhóm</option>
+            </select>
+          </label>
 
           {/* Category Select */}
           <div>

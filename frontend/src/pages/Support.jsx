@@ -24,10 +24,9 @@ export default function Support() {
         }
       >
         <p className="text-sm leading-relaxed text-[#60709b]">
-          DocShare hiện chưa công bố email hỗ trợ. Hãy dùng kênh liên hệ mà bạn
-          đã nhận lời mời thử nghiệm. Nội dung bên dưới giúp bạn chuẩn bị yêu
-          cầu; trang này không tự gửi tin nhắn hay tạo phiếu hỗ trợ.
+          Bạn có thể chọn admin trong hộp thư để trao đổi riêng. Nội dung bên dưới giúp bạn chuẩn bị yêu cầu; trang này không tự gửi tin nhắn hay tạo phiếu hỗ trợ.
         </p>
+        <Link to="/messages?admin=1" className="ds-button-primary mt-4 mr-3 inline-flex">Chat với admin</Link>
         <Link
           to="/help"
           className="mt-4 inline-block text-sm font-semibold text-blue-600"

@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const prisma = require('../db');
 const { serializable } = require('../utils/transaction');
-const { canReadDocument } = require('../utils/documentAccess');
+const { canAccessDocument } = require('../utils/documentAccess');
 const { sourceForDocument } = require('../utils/documentStorage');
 
 function serveDocumentFile(req, res) {
@@ -39,7 +39,7 @@ async function deliverFile(req, res, preview) {
     const result = await serializable(async tx => {
       const doc = await tx.document.findUnique({ where: { id: req.document.id } });
       const user = await tx.user.findUnique({ where: { id: req.user.userId } });
-      if (!user?.is_active || user.token_version !== req.user.tokenVersion || !canReadDocument(doc, req.user) || doc.content_version !== req.document.content_version) return { status: 'DENIED' };
+      if (!user?.is_active || user.token_version !== req.user.tokenVersion || !(await canAccessDocument(doc, req.user, tx)) || doc.content_version !== req.document.content_version) return { status: 'DENIED' };
       const prior = await tx.downloadHistory.findUnique({ where: { delivery_key: deliveryKey } });
       if (prior) return { status: matches(prior) ? 'OK' : 'DENIED', count: doc.download_count };
       const { now, used, vip, exempt, exceeded } = quota(user, doc, req.user);

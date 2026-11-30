@@ -1,3 +1,4 @@
+import DocumentPrivacy from "../components/docshare/DocumentPrivacy";
 import AddToCollection from "../components/docshare/AddToCollection";
 import CoverEditor from "../components/docshare/CoverEditor";
 import { ErrorState } from "../components/docshare/ResourceState";
@@ -776,6 +777,7 @@ function DocumentDetail() {
           onChanged={() => setAttempt((value) => value + 1)}
         />
       )}
+      {currentUser?.id === doc.user_id && <DocumentPrivacy key={`privacy:${doc.id}:${doc.content_version}`} doc={doc} onChanged={() => setAttempt(value => value + 1)} />}
       {/* ── AI COPILOT CHAT BOX ── */}
       <ChatBox
         key={id}

@@ -3,7 +3,7 @@ const prisma = require('../db');
 const getCategories = async (req, res) => {
   try {
     const categories = await prisma.category.findMany({
-      include: { _count: { select: { documents: true } } },
+      include: { _count: { select: { documents: { where: { status: 'APPROVED', visibility: 'PUBLIC', deleted_at: null, removed_by_admin: false } } } } },
       orderBy: { id: 'asc' }
     });
     res.status(200).json(categories);

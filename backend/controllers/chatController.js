@@ -1,3 +1,4 @@
+const { canAccessDocument } = require('../utils/documentAccess');
 const prisma = require('../db');
 const { sourceForDocument } = require('../utils/documentStorage');
 const axios = require('axios');
@@ -335,7 +336,7 @@ const chatWithDocument = async (req, res) => {
       }
     });
 
-    if (!doc) {
+    if (!(await canAccessDocument(doc, req.user))) {
       return res.status(404).json({ message: 'Không tìm thấy tài liệu này' });
     }
 
@@ -410,6 +411,8 @@ NGUYÊN TẮC TRẢ LỜI:
       });
     }
 
+    const latestDoc = await prisma.document.findUnique({ where: { id: docIdNum } });
+    if (!(await canAccessDocument(latestDoc, req.user))) return res.status(403).json({ message: 'Bạn không còn quyền đọc tài liệu.' });
     res.json({
       reply: result.reply,
       modelUsed: result.modelUsed,

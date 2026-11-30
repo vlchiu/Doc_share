@@ -1,3 +1,4 @@
+import CollectionChat from '../components/docshare/CollectionChat';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -161,6 +162,7 @@ function Detail(
               }
             }}>Sao chép liên kết</button>}</div>
       </div>
+      {c.is_owner && <CollectionChat key={c.items.map(item => `${item.document.id}:${item.document.content_version}`).join(',')} collection={c} />}
       <label className='block'>Tìm trong bộ sưu tập<input
           className='ds-input mt-2 w-full'
           placeholder='Nhập tên hoặc mô tả tài liệu…'

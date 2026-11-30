@@ -1,5 +1,31 @@
 export const guides = [
   {
+    id: "messages", title: "Nhắn tin với người dùng và admin", to: "/messages", action: "Mở hộp thư",
+    steps: [
+      "Mở Tin nhắn, nhập ít nhất 2 ký tự tên để tìm người dùng hoặc chọn Liên hệ admin. Bạn cũng có thể bấm Nhắn tin trên hồ sơ người khác.",
+      "Chọn người nhận để mở hội thoại riêng; mỗi cặp tài khoản dùng chung một hội thoại. Nhập văn bản tối đa 4.000 ký tự rồi bấm Gửi tin nhắn.",
+      "Tin nhắn được lưu theo tài khoản và mở lại sau khi tải trang. Hộp thư có số tin chưa đọc; hội thoại đang mở tự kiểm tra tin mới mỗi 3 giây. Có nút tải tin cũ và phân trang danh sách hội thoại.",
+      "Nếu chưa xác nhận gửi thành công, giữ nguyên nội dung và bấm Gửi lại để tránh tạo bản sao. Sửa nội dung rồi gửi là tin nhắn mới.",
+      "Chat với admin là nhắn riêng cho admin bạn chọn, không phải gửi tới toàn bộ quản trị viên. Admin khác không tự được đọc. Chưa hỗ trợ tệp đính kèm, gọi điện, thu hồi/xóa tin hoặc trạng thái online.",
+    ],
+  },
+  {
+    id: "groups",
+    title: "Học tập cùng nhóm",
+    to: "/groups",
+    action: "Mở nhóm học tập",
+    steps: [
+      "Tạo nhóm, đặt tên và mô tả. Nhóm chỉ dành cho thành viên; người được mời cần chấp nhận trong tab Lời mời (lời mời có hiệu lực 7 ngày).",
+      "Chủ nhóm phân quyền quản lý/thành viên và chuyển quyền chủ nhóm. Chủ nhóm/quản lý được mời thành viên; quản lý chỉ được đưa thành viên thường ra khỏi nhóm.",
+      "Tab Tài liệu cho phép chia sẻ tài liệu đã duyệt từ Tài liệu của tôi hoặc Tài liệu đã lưu. Chỉ chủ tài liệu được chia sẻ tài liệu riêng tư; thành viên khác không được chia sẻ tiếp quyền riêng tư đó sang nhóm khác.",
+      "Chọn Riêng tư khi tải lên hoặc đổi Quyền hiển thị tài liệu trên trang chi tiết. Tài liệu cũ vẫn công khai. Đổi riêng tư vẫn giữ các quyền chia sẻ nhóm mà chính bạn đã cấp; gỡ khỏi nhóm để thu hồi quyền cụ thể.",
+      "Tab Bộ sưu tập tổ chức các tài liệu đã chia sẻ trong nhóm. Người tạo bộ và chủ nhóm/quản lý được sửa bộ; không có liên kết công khai cho bộ của nhóm.",
+      "Tab Thảo luận cho phép đăng nội dung và xem các trang trước. Bạn được xóa bài của mình; chủ nhóm/quản lý được xóa bài trong nhóm.",
+      "Khi rời nhóm hoặc bị đưa ra khỏi nhóm, bạn mất quyền đọc chỉ được cấp qua nhóm, kể cả qua file, ảnh bìa, tài liệu đã lưu và hội thoại AI. Quyền bạn cấp cho nhóm bằng cách chia sẻ tài liệu của mình cũng bị thu hồi. Tài liệu công khai vẫn công khai.",
+      "Chủ nhóm cần chuyển quyền trước khi rời, hoặc xóa nhóm. Xóa nhóm/gỡ tài liệu/xóa bộ của nhóm không xóa tài liệu gốc. Hoạt động chính có thông báo trong chuông; chưa có email mời hoặc chat thời gian thực.",
+    ],
+  },
+  {
     id: "collections",
     title: "Tổ chức bộ sưu tập tài liệu",
     to: "/collections",
@@ -12,6 +38,9 @@ export const guides = [
       "Đổi sang Công khai qua liên kết rồi sao chép liên kết để chia sẻ. Người xem chỉ thấy tài liệu họ có quyền đọc.",
       "Bấm Theo dõi bộ sưu tập trên bộ công khai của người khác để mở lại trong tab Đang theo dõi. Theo dõi bộ không tự theo dõi chủ bộ và không cấp thêm quyền tài liệu.",
       "Khi bộ chuyển riêng tư, chỉ hiện Bộ sưu tập không còn công khai và bạn vẫn có thể bỏ theo dõi; nếu chủ bộ công khai lại, bộ sẽ hiển thị trở lại. Bộ bị xóa tự biến mất khỏi danh sách.",
+      "Chuông thông báo kiểm tra cập nhật mỗi 30 giây và tải lại khi mở. Chọn Đánh dấu tất cả đã đọc để xóa số thông báo chưa đọc. Nếu nội dung mất quyền truy cập, thông báo cũ sẽ ẩn tên và không cho mở liên kết.",
+      "Chỉ thông báo khi có tài liệu được thêm mới; không gửi khi tạo bộ mới, sắp xếp, thêm lại tài liệu đang có hoặc chuyển bộ sang công khai. Bỏ rồi thêm lại tài liệu là một lần thêm mới.",
+      "Trong bộ sưu tập của mình, mục Hỏi AI cho phép chọn tối đa 8 tài liệu PDF có văn bản, DOCX hoặc TXT rồi đặt câu hỏi cụ thể. Mở nguồn trích dẫn để kiểm tra đoạn văn và trang PDF. Tệp quét chưa có OCR hoặc tệp quá giới hạn được báo riêng. Mỗi câu hỏi độc lập, kết quả chưa lưu vào lịch sử chat; trả lời thành công dùng hạn mức AI.",
       "Bỏ tài liệu khỏi bộ sưu tập hoặc xóa bộ sưu tập không xóa tài liệu gốc và không bỏ lưu tài liệu.",
     ],
   },
@@ -24,7 +53,7 @@ export const guides = [
       "Dưới thông tin hồ sơ, bấm Người theo dõi để xem ai đang theo dõi bạn; bấm Đang theo dõi để xem những người bạn theo dõi.",
       "Mỗi dòng có ảnh, tên, liên kết hồ sơ và nút theo dõi lại hoặc bỏ theo dõi. Bạn không thể tự theo dõi chính mình.",
       "Trên hồ sơ người khác, danh sách thuộc về người đó nhưng trạng thái và nút thao tác luôn theo tài khoản đang đăng nhập.",
-      "Theo dõi là quan hệ một chiều và độc lập với theo dõi bộ sưu tập. Chưa có thông báo cập nhật bộ sưu tập trong phiên bản này.",
+      "Theo dõi là quan hệ một chiều và độc lập với theo dõi bộ sưu tập. Khi bộ công khai đang theo dõi được thêm tài liệu bạn có quyền đọc, thông báo sẽ xuất hiện ở biểu tượng chuông.",
     ],
   },
   {

@@ -21,6 +21,7 @@ const coverUpload = multer({storage:multer.memoryStorage(),limits:{fileSize:5*10
 const coverLimit = rateLimit({windowMs:60000,limit:15,standardHeaders:'draft-7',legacyHeaders:false});
 const coverReadLimit = rateLimit({windowMs:60000,limit:240,standardHeaders:'draft-7',legacyHeaders:false});
 router.get('/thumbnail/:id', coverReadLimit, optionalAuth, documentAccess(), cover.read);
+router.patch('/:id/visibility', verifyToken, documentAccess({manage:true}), require('../controllers/documentPrivacyController').update);
 router.post('/:id/cover', verifyToken, coverLimit, documentAccess({manage:true}), coverUpload.single('cover'), cover.update);
 router.delete('/:id/cover', verifyToken, documentAccess({manage:true}), cover.remove);
 router.use('/:id/cover', (error,req,res,next)=> {if(!error)return next();return res.status(400).json({message:'Ảnh bìa tối đa 5 MB, chỉ chọn một ảnh.'});});
@@ -52,6 +53,7 @@ router.get('/suggest', async (req, res) => {
     const results = await prisma.document.findMany({
       where: {
         status: 'APPROVED',
+        visibility: 'PUBLIC',
         deleted_at: null,
         removed_by_admin: false,
         OR: [

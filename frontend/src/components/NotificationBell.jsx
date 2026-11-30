@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Bell, CheckCheck, Clock, ExternalLink } from "lucide-react";
 import axiosClient from "../api/axiosClient";
+import toast from "react-hot-toast";
+import { createSequentialPoller } from "../utils/sequentialPoller";
 
 function NotificationBell() {
   const [error, setError] = useState(null);
@@ -14,25 +16,41 @@ function NotificationBell() {
   const ref = useRef(null);
   const navigate = useNavigate();
 
-  const fetchNotifications = async () => {
-    if (!localStorage.getItem("token")) return;
+  const pollerRef = useRef(null);
+  const [revision, setRevision] = useState(0);
+  const [marking, setMarking] = useState(false);
+
+  const fetchNotifications = () => {
+    setLoading(true);
     setError(null);
-    try {
-      const res = await axiosClient.get("/notifications");
-      setNotifications(res.data.notifications || []);
-      setUnread(res.data.unreadCount || 0);
-    } catch (err) {
-      setError({ status: err.response?.status || 0 });
-    } finally {
-      setLoading(false);
-    }
+    return pollerRef.current?.check();
   };
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, []);
+    const poller = createSequentialPoller({
+      intervalMs: 30000,
+      task: signal => axiosClient.get('/notifications', { signal }),
+      onResult: ({ data }) => {
+        setNotifications(data.notifications || []);
+        setUnread(data.unreadCount || 0);
+        setError(null);
+        setLoading(false);
+      },
+      onError: error => {
+        setError({ status: error.response?.status || 0 });
+        setLoading(false);
+      },
+    });
+    pollerRef.current = poller;
+    poller.check();
+    const onFocus = () => poller.check();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      poller.stop();
+      if (pollerRef.current === poller) pollerRef.current = null;
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [revision]);
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -42,14 +60,29 @@ function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  const handleOpen = async () => {
-    setOpen((o) => !o);
-    if (!open && unread > 0) {
-      try {
-        await axiosClient.put("/notifications/read-all");
-        setUnread(0);
-        setNotifications((n) => n.map((x) => ({ ...x, is_read: true })));
-      } catch { /* Keep unread indicators when the server cannot mark them read. */ }
+  const handleOpen = () => {
+    setOpen(o => !o);
+    if (!open) fetchNotifications();
+  };
+
+  const markAllRead = async () => {
+    if (marking) return;
+    setMarking(true);
+    // Stop an older GET before marking read so it cannot restore a stale badge.
+    const poller = pollerRef.current;
+    poller?.stop();
+    try {
+      await axiosClient.put('/notifications/read-all');
+      if (pollerRef.current !== poller) return;
+      setUnread(0);
+      setNotifications(rows => rows.map(row => ({ ...row, is_read: true })));
+    } catch {
+      toast.error('Không đánh dấu đã đọc được. Vui lòng thử lại.');
+    } finally {
+      if (pollerRef.current === poller) {
+        setMarking(false);
+        setRevision(value => value + 1);
+      }
     }
   };
 
@@ -76,6 +109,7 @@ function NotificationBell() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={handleOpen}
+        disabled={marking}
         className="relative flex items-center justify-center w-10 h-10 rounded-full border border-slate-200/80 bg-white/80 hover:bg-white text-slate-700 hover:text-indigo-600 shadow-sm backdrop-blur-md transition-colors cursor-pointer"
         aria-label="Thông báo"
         aria-expanded={open}
@@ -97,7 +131,7 @@ function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="absolute right-0 top-12 w-[min(80vw,320px)] sm:w-96 rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl z-50 overflow-hidden"
+            className="fixed left-4 right-4 top-20 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-slate-50/60">
@@ -109,6 +143,11 @@ function NotificationBell() {
                   Thông báo
                 </span>
               </div>
+              {unread > 0 && !loading && !error && (
+                <button className="text-xs font-semibold text-blue-600" disabled={marking} onClick={markAllRead}>
+                  {marking ? 'Đang cập nhật…' : 'Đánh dấu tất cả đã đọc'}
+                </button>
+              )}
               {unread === 0 && notifications.length > 0 && (
                 <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600">
                   <CheckCheck className="w-3.5 h-3.5" /> Đã đọc hết
@@ -138,6 +177,7 @@ function NotificationBell() {
                 notifications.map((n) => (
                   <button
                     type="button"
+                    disabled={!n.link}
                     key={n.id}
                     onClick={() => handleClickNotification(n)}
                     className={`w-full group p-3.5 transition-colors text-left flex gap-3 items-start ${
@@ -155,7 +195,7 @@ function NotificationBell() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p
-                        className={`text-xs leading-relaxed ${n.is_read ? "text-slate-600" : "text-slate-900 font-medium"}`}
+                        className={`break-words text-xs leading-relaxed ${n.is_read ? "text-slate-600" : "text-slate-900 font-medium"}`}
                       >
                         {n.content}
                       </p>

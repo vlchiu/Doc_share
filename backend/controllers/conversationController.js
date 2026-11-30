@@ -1,7 +1,7 @@
 const quota = require('../utils/accountQuota');
 const prisma = require('../db');
 const { randomUUID } = require('node:crypto');
-const { canReadDocument } = require('../utils/documentAccess');
+const { canAccessDocument } = require('../utils/documentAccess');
 const { chatGeneral, chatWithDocument } = require('./chatController');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fields = { id: true, title: true, document_id: true, created_at: true, updated_at: true };
@@ -24,7 +24,7 @@ async function owned(req, db = prisma, read = true) {
   if (!conversation) throw fail(404, 'Không tìm thấy hội thoại.');
   if (read && conversation.document_id) {
     const document = await db.document.findUnique({ where: { id: conversation.document_id } });
-    if (!canReadDocument(document, req.user)) throw fail(403, 'Bạn không còn quyền truy cập tài liệu của hội thoại này.');
+    if (!(await canAccessDocument(document, req.user, db))) throw fail(403, 'Bạn không còn quyền truy cập tài liệu của hội thoại này.');
   }
   return conversation;
 }
@@ -53,7 +53,7 @@ exports.create = endpoint(async (req, res) => {
   const documentId = body.documentId == null ? null : positive(body.documentId);
   if (documentId) {
     const document = await prisma.document.findUnique({ where: { id: documentId } });
-    if (!canReadDocument(document, req.user)) throw fail(403, 'Bạn không có quyền truy cập tài liệu này.');
+    if (!(await canAccessDocument(document, req.user))) throw fail(403, 'Bạn không có quyền truy cập tài liệu này.');
   }
   const title = typeof body.title === 'string' ? body.title.trim() : 'Hội thoại mới';
   if (!title || title.length > 120) throw fail(400, 'Tiêu đề cần từ 1 đến 120 ký tự.');

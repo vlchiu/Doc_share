@@ -207,13 +207,13 @@ const deleteUser = async (req, res) => {
     const result = await serializable(async tx => {
       const target = await tx.user.findUnique({ where: { id }, select: {
         id: true, role: true, email: true,
-        _count: { select: { documents: true, payments: true, reports: true } },
+        _count: { select: { documents: true, payments: true, reports: true, owned_groups: true } },
       } });
       if (!target) return { status: 404, message: 'Tài khoản không còn tồn tại.' };
       if (target.role === 'ADMIN') return { status: 403, message: 'Không được xóa tài khoản quản trị viên.' };
       if (req.body?.confirmEmail !== target.email) return { status: 400, message: 'Email xác nhận không khớp. Hãy tải lại danh sách và thử lại.' };
-      if (target._count.documents || target._count.payments || target._count.reports) {
-        return { status: 409, message: 'Tài khoản có tài liệu, giao dịch hoặc báo cáo vi phạm. Hãy dùng chức năng khóa để giữ dữ liệu và lịch sử đối soát.' };
+      if (target._count.documents || target._count.payments || target._count.reports || target._count.owned_groups) {
+        return { status: 409, message: 'Tài khoản có tài liệu, giao dịch, báo cáo vi phạm hoặc đang sở hữu nhóm. Hãy dùng chức năng khóa để giữ dữ liệu và lịch sử đối soát.' };
       }
       for (const model of ['comment', 'rating', 'savedDocument', 'downloadHistory', 'notification']) {
         await tx[model].deleteMany({ where: { user_id: id } });

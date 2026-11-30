@@ -1,3 +1,4 @@
+const { notifyCollectionAddition } = require('../utils/collectionNotifications');
 const prisma = require('../db');
 
 const {
@@ -211,6 +212,11 @@ exports.addItem = wrap(async (req, res) => {
     if (!document)
       throw fail(404, 'Tài liệu không tồn tại hoặc không có quyền truy cập.');
 
+    const existing = await tx.collectionItem.findUnique({
+      where: { collection_id_document_id: { collection_id: c.id, document_id: documentId } },
+    });
+    if (existing) return;
+
     const last = await tx.collectionItem.aggregate({
       where: {
         collection_id: c.id
@@ -237,6 +243,8 @@ exports.addItem = wrap(async (req, res) => {
 
       update: {}
     });
+
+    await notifyCollectionAddition(tx, c, document, req.user.userId);
 
     await tx.collection.update({
       where: {
@@ -376,6 +384,9 @@ exports.follow = wrap(async (req, res) => {
 });
 exports.unfollow = wrap(async (req, res) => {
   const id = idOf(req.params.id);
-  await prisma.collectionFollow.deleteMany({ where: { user_id: req.user.userId, collection_id: id } });
+  await prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Collection" WHERE id = ${id} FOR UPDATE`;
+    await tx.collectionFollow.deleteMany({ where: { user_id: req.user.userId, collection_id: id } });
+  });
   res.json({ is_following: false, message: 'Đã bỏ theo dõi bộ sưu tập.' });
 });

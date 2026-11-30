@@ -52,7 +52,7 @@ export const policies = {
       ],
       [
         "Quản lý dữ liệu của bạn",
-        "Bạn có thể sửa tên/ảnh, thay mật khẩu, bỏ lưu, dọn lịch sử hoặc quản lý tài liệu bằng các chức năng hiện có. Xóa một mục trong giao diện không đồng nghĩa mọi bản sao ở dịch vụ ngoài hoặc dữ liệu liên quan đều bị xóa ngay. Bạn có thể xóa từng hội thoại cùng tin nhắn trong AI Chat. Yêu cầu khác cần trao đổi với người vận hành qua kênh hỗ trợ thử nghiệm.",
+        "Bạn có thể sửa tên/ảnh, thay mật khẩu, bỏ lưu, dọn lịch sử hoặc quản lý tài liệu bằng các chức năng hiện có. Xóa một mục trong giao diện không đồng nghĩa mọi bản sao ở dịch vụ ngoài hoặc dữ liệu liên quan đều bị xóa ngay. Bạn có thể xóa từng hội thoại cùng tin nhắn trong AI Chat. Tin nhắn riêng với người dùng/admin được lưu trong cơ sở dữ liệu và chỉ hai bên tham gia được đọc qua ứng dụng; không phải mã hóa đầu cuối. Hộp thư riêng hiện chưa có chức năng xóa hoặc thu hồi tin. Yêu cầu khác cần trao đổi với người vận hành qua kênh hỗ trợ thử nghiệm.",
       ],
       [
         "Thời gian lưu và liên hệ",

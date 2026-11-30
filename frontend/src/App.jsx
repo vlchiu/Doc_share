@@ -34,6 +34,9 @@ const PaymentResult = lazy(() => import("./pages/PaymentResult"));
 import axiosClient from "./api/axiosClient";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppShell from "./components/docshare/AppShell";
+const Messages = lazy(() => import("./pages/Messages"));
+const Groups = lazy(() => import("./pages/Groups"));
+const GroupDetail = lazy(() => import("./pages/GroupDetail"));
 const Collections = lazy(() => import("./pages/Collections"));
 const CollectionDetail = lazy(() => import("./pages/CollectionDetail"));
 const AIChat = lazy(() => import("./pages/AIChat"));
@@ -45,6 +48,9 @@ function AppLayout({ user, refreshUser }) {
     <RouteBoundary key={location.pathname}>
       <Suspense fallback={<LoadingState label="Đang mở trang…" />}>
         <Routes>
+          <Route path="/messages" element={<ProtectedRoute user={user}><Messages key={user?.id} /></ProtectedRoute>} />
+          <Route path="/groups" element={<ProtectedRoute user={user}><Groups /></ProtectedRoute>} />
+          <Route path="/groups/:id" element={<ProtectedRoute user={user}><GroupDetail /></ProtectedRoute>} />
           <Route path="/collections" element={<ProtectedRoute user={user}><Collections /></ProtectedRoute>} />
           <Route path="/collections/:id" element={<CollectionDetail />} />
           <Route path="/help" element={<Help />} />
@@ -74,7 +80,7 @@ function AppLayout({ user, refreshUser }) {
             }
           />
           <Route path="/documents/:id" element={<DocumentDetail />} />
-          <Route path="/users/:userId" element={<UserProfile />} />
+          <Route path="/users/:userId" element={<UserProfile currentUserId={user?.id} />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route

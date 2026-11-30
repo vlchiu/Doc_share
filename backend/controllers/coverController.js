@@ -1,7 +1,7 @@
 const prisma = require("../db");
 const axios = require("axios");
 const { randomUUID } = require("node:crypto");
-const { canReadDocument, publicDocument } = require("../utils/documentAccess");
+const { canAccessDocument, publicDocument } = require("../utils/documentAccess");
 const {
   normalizeCover,
   storeCover,
@@ -35,7 +35,7 @@ exports.read = async (req, res) => {
       throw new Error("INVALID_IMAGE");
     const latest = await prisma.document.findUnique({ where: { id: doc.id } });
     if (
-      !canReadDocument(latest, req.user) ||
+      !(await canAccessDocument(latest, req.user)) ||
       latest.thumbnail_url !== doc.thumbnail_url
     )
       return res

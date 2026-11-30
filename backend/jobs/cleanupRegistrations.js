@@ -16,7 +16,10 @@ function expiredRegistrationWhere(now) {
     // Preserve legacy accounts with any application data. Never cascade-delete it.
     ...Object.fromEntries([
       'comments', 'documents', 'download_history', 'following', 'followers',
+      'direct_threads_low', 'direct_threads_high', 'direct_messages',
       'notifications', 'payments', 'ratings', 'reports', 'saved_docs',
+      'owned_groups', 'group_memberships', 'group_invitations', 'sent_group_invitations',
+      'group_shares', 'group_collections', 'group_posts', 'collections', 'collection_follows',
     ].map(relation => [relation, { none: {} }])),
   };
 }

@@ -37,7 +37,7 @@ export default function CoverEditor({ doc, onChanged }) {
         <div>
           <p className="mb-3 text-xs leading-relaxed text-slate-500">
             Chọn ảnh bìa bạn có quyền chia sẻ (JPG, PNG, WebP; tối đa 5 MB). Ảnh
-            bìa hiển thị công khai khi tài liệu được duyệt. Thay ảnh sẽ đưa tài
+            bìa tuân theo quyền xem của tài liệu. Thay ảnh sẽ đưa tài
             liệu về chờ duyệt lại.
           </p>
           <label className="text-sm">

@@ -39,7 +39,17 @@ model User {
   conversations        Conversation[]
   usage_reservations   UsageReservation[]
   collection_follows   CollectionFollow[]
+  owned_groups StudyGroup[]
+  group_memberships GroupMember[]
+  group_invitations GroupInvitation[] @relation("invitee")
+  sent_group_invitations GroupInvitation[] @relation("inviter")
+  group_shares GroupDocument[]
+  group_collections GroupCollection[]
+  group_posts GroupPost[]
   collections          Collection[]
+  direct_threads_low DirectThread[] @relation("direct_low")
+  direct_threads_high DirectThread[] @relation("direct_high")
+  direct_messages DirectMessage[]
   saved_docs           SavedDocument[]
 }
 
@@ -53,6 +63,8 @@ model Category {
 model Document {
   id               Int               @id @default(autoincrement())
   title            String
+  visibility       String @default("PUBLIC") @db.VarChar(10)
+  group_shares     GroupDocument[]
   description      String?
   file_url         String
   file_size Int?
@@ -269,4 +281,125 @@ model CollectionFollow {
   @@id([user_id, collection_id])
   @@index([collection_id])
   @@index([user_id, created_at])
+}
+
+model StudyGroup {
+  id Int @id @default(autoincrement())
+  name String @db.VarChar(120)
+  description String @default("") @db.VarChar(2000)
+  owner_id Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  owner User @relation(fields: [owner_id], references: [id], onDelete: Restrict)
+  members GroupMember[]
+  invitations GroupInvitation[]
+  documents GroupDocument[]
+  collections GroupCollection[]
+  posts GroupPost[]
+  @@index([owner_id])
+}
+model GroupMember {
+  group_id Int
+  user_id Int
+  role String @default("MEMBER") @db.VarChar(10)
+  joined_at DateTime @default(now())
+  group StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@id([group_id, user_id])
+  @@index([user_id])
+}
+model GroupInvitation {
+  id Int @id @default(autoincrement())
+  group_id Int
+  user_id Int
+  invited_by Int
+  status String @default("PENDING") @db.VarChar(12)
+  expires_at DateTime
+  created_at DateTime @default(now())
+  group StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user User @relation("invitee", fields: [user_id], references: [id], onDelete: Cascade)
+  inviter User @relation("inviter", fields: [invited_by], references: [id], onDelete: Cascade)
+  @@unique([group_id, user_id])
+  @@index([user_id, status])
+}
+model GroupDocument {
+  group_id Int
+  document_id Int
+  shared_by Int
+  owner_grant Boolean @default(false)
+  created_at DateTime @default(now())
+  group StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [document_id], references: [id], onDelete: Cascade)
+  sharer User @relation(fields: [shared_by], references: [id], onDelete: Cascade)
+  items GroupCollectionItem[]
+  @@id([group_id, document_id])
+  @@index([document_id])
+  @@index([shared_by])
+}
+model GroupCollection {
+  id Int @id @default(autoincrement())
+  group_id Int
+  created_by Int
+  name String @db.VarChar(120)
+  description String @default("") @db.VarChar(2000)
+  created_at DateTime @default(now())
+  group StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  creator User @relation(fields: [created_by], references: [id], onDelete: Cascade)
+  items GroupCollectionItem[]
+  @@unique([id, group_id])
+  @@index([group_id])
+  @@index([created_by])
+}
+model GroupCollectionItem {
+  collection_id Int
+  group_id Int
+  document_id Int
+  created_at DateTime @default(now())
+  collection GroupCollection @relation(fields: [collection_id, group_id], references: [id, group_id], onDelete: Cascade)
+  share GroupDocument @relation(fields: [group_id, document_id], references: [group_id, document_id], onDelete: Cascade)
+  @@id([collection_id, document_id])
+  @@index([group_id, document_id])
+}
+model GroupPost {
+  id Int @id @default(autoincrement())
+  group_id Int
+  user_id Int
+  content String @db.VarChar(4000)
+  request_id String @db.VarChar(80)
+  created_at DateTime @default(now())
+  group StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@unique([group_id, user_id, request_id])
+  @@index([group_id, id])
+  @@index([user_id])
+}
+
+
+model DirectThread {
+  id String @id @default(uuid())
+  low_id Int
+  high_id Int
+  low_read_id Int @default(0)
+  high_read_id Int @default(0)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+  low User @relation("direct_low", fields: [low_id], references: [id], onDelete: Cascade)
+  high User @relation("direct_high", fields: [high_id], references: [id], onDelete: Cascade)
+  messages DirectMessage[]
+  @@unique([low_id, high_id])
+  @@index([low_id, updated_at])
+  @@index([high_id, updated_at])
+}
+
+model DirectMessage {
+  id Int @id @default(autoincrement())
+  thread_id String
+  sender_id Int
+  request_id String @db.VarChar(36)
+  content String @db.VarChar(4000)
+  created_at DateTime @default(now())
+  thread DirectThread @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+  @@unique([thread_id, sender_id, request_id])
+  @@index([thread_id, id])
 }

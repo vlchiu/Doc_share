@@ -11,6 +11,7 @@ router.post('/', verifyToken, c.create);
 router.get('/following', verifyToken, c.following);
 router.put('/:id/follow', verifyToken, c.follow);
 router.delete('/:id/follow', verifyToken, c.unfollow);
+router.post('/:id/ask', verifyToken, require('../middleware/rateLimits').aiLimit, require('../controllers/collectionChatController').ask);
 router.get('/:id', optionalAuth, c.read);
 router.put('/:id', verifyToken, c.update);
 router.delete('/:id', verifyToken, c.remove);

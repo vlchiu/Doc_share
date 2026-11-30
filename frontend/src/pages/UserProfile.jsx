@@ -11,7 +11,7 @@ import {
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-function UserProfile() {
+function UserProfile({ currentUserId }) {
   const { userId } = useParams();
   const { data, loading, error, retry } = useRemoteData(
     `/documents/user/${userId}`,
@@ -122,6 +122,7 @@ function UserProfile() {
               {new Date(user.created_at).toLocaleDateString("vi-VN")} · 📄{" "}
               {documents.length} tài liệu
             </p>
+            {localStorage.getItem("token") && Number(userId) !== currentUserId && <Link to={`/messages?user=${userId}`} className="ds-button-outline my-3 inline-flex">Nhắn tin</Link>}
             <UserConnections key={userId} userId={userId} />
           </div>
         </div>
