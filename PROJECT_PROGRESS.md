@@ -258,3 +258,10 @@ User yêu cầu tiếp tục Phần2. Đã đọc progress/UI_REDESIGN, giữ to
 - Prisma generate đạt. Sau approval escalation, script xác minh chỉ migration direct_messages pending rồi migrate deploy thành công vào DB cấu hình hiện tại, SELECT LIMIT0 xác minh schema2bảng. Không tạo user/hội thoại/tin mẫu hoặc in cấu hình bí mật. Môi trường khác cần áp migration khi deploy.
 - Chưa commit/push/deploy hoặc restart tiến trình của người dùng; cần restart npm run dev để nhận route/Prisma Client mới. git diff --check đạt. Không dependency/env mới.
 - Giới hạn: polling chưa WebSocket, chỉ văn bản; chưa attachments/call/edit/delete/retract/block/online/push. Không mã hóa đầu cuối. Lịch sử lưu trong DB; chỉ kiểm thử dịch vụ nội bộ bằng DB tạm/API mock, chưa chat thủ công giữa tài khoản thật. Phần ôn tập vẫn tạm hoãn.
+
+## Sửa lỗi kiểm thử CI sau push — 30/11/2026
+
+- User gửi log GitHub Actions commit6dc9582: collection-notifications.browser.cjs timeout ở bước chờ nút Đánh dấu tất cả đã đọc xuất hiện lại sau API mark-read503 (dòng58 cũ). Các suite trước đó đã PASS trong log.
+- Tái hiện xác định bằng focusout relatedTarget=null khi nút đang disabled: NotificationBell đóng popup do coi mất focus tạm thời là chuyển focus ra ngoài. Ca mới thất bại trên source cũ (aria-expanded=false), đạt sau sửa onBlur chỉ đóng khi có relatedTarget thực sự nằm ngoài. Outside mousedown/Escape vẫn hoạt động.
+- Bổ sung regression giữ request lỗi pending để chủ động tái hiện mất focus; kiểm tra retry, stale GET, Tab và click ngoài. Bắt rejection của waitForResponse ngay khi tạo để không che lỗi assertion khi đóng browser. Không tăng timeout/loại bỏ assertion cũ.
+- Frontend lint/build đạt; chạy riêng collection-notifications và ux-improvements exit0 trên Chrome local, gồm3viewport và keyboard/menus/dialog. git diff --check đạt. Chưa rerun GitHub Actions, chưa commit/push; cần đưa bản sửa lên để CI kiểm chứng trên Chromium của runner. Không sửa backend/DB/env.

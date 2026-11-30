@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(() => localStorage.setItem('token', 'notification-fixture'));
     const user = { id: 2, name: 'Người theo dõi', role: 'USER' };
-    let notices = [], reads = 0, marks = 0, failGet = false, failMark = false, hold = false, release;
+    let notices = [], reads = 0, marks = 0, failGet = false, failMark = false, hold = false, release, releaseMarkFailure;
     await page.route('**/api/**', async route => {
       const path = new URL(route.request().url()).pathname.replace(/^.*\/api/, '');
       let data = {};
@@ -21,7 +21,10 @@ const assert = require('node:assert/strict');
         if (hold) { hold = false; await new Promise(resolve => { release = resolve; }); }
       } else if (path === '/notifications/read-all') {
         marks++;
-        if (failMark) return route.fulfill({ status: 503, json: {} });
+        if (failMark) {
+          await new Promise(resolve => { releaseMarkFailure = resolve; });
+          return route.fulfill({ status: 503, json: {} });
+        }
         notices = notices.map(n => ({ ...n, is_read: true }));
       } else if (path === '/collections/9') data = { id: 9, name: 'Ôn thi', description: '', visibility: 'PUBLIC', is_owner: false, is_following: true, items: [{ document: { id: 10, title: 'SQL cơ bản', file_type: 'pdf', user: { name: 'Tác giả' } } }] };
       await route.fulfill({ json: data }).catch(() => {});
@@ -52,11 +55,20 @@ const assert = require('node:assert/strict');
     await bell.click();
     await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).waitFor();
     failMark = true;
-    const refreshedAfterFailure = page.waitForResponse(response => response.url().endsWith('/api/notifications') && response.request().method() === 'GET');
+    const refreshedAfterFailure = page.waitForResponse(response => response.url().endsWith('/api/notifications') && response.request().method() === 'GET').then(() => null, error => error);
     await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
+    // Some Chromium versions emit focusout with no destination when a focused button is disabled.
+    const updating = page.getByRole('button', { name: 'Đang cập nhật…', exact: true });
+    await updating.waitFor();
+    await updating.evaluate(button => button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })));
+    assert.equal(await bell.getAttribute('aria-expanded'), 'true', 'Temporary focus loss during a request must not close notifications');
+    for (let i = 0; !releaseMarkFailure && i < 500; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.ok(releaseMarkFailure, 'Mark-read failure request started');
+    releaseMarkFailure();
     await page.getByText('Không đánh dấu đã đọc được. Vui lòng thử lại.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).waitFor();
-    await refreshedAfterFailure;
+    const refreshError = await refreshedAfterFailure;
+    if (refreshError) throw refreshError;
     failMark = false;
     hold = true;
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -82,6 +94,13 @@ const assert = require('node:assert/strict');
     const unavailable = page.getByRole('button', { name: /Nội dung hiện không còn khả dụng/ });
     await unavailable.waitFor();
     assert.equal(await unavailable.isDisabled(), true);
+    await bell.focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await bell.getAttribute('aria-expanded'), 'false', 'Tab to another header control closes the panel');
+    await bell.click();
+    await unavailable.waitFor();
+    await page.getByRole('heading', { name: 'Ôn thi', exact: true }).click();
+    assert.equal(await bell.getAttribute('aria-expanded'), 'false', 'Outside click still closes the panel');
     assert.deepEqual(errors, []);
     console.log('PASS collection notifications browser: refresh on open, badge, navigation, read-all failure/persistence, stale GET cancellation, retry, unavailable item and 3 viewports.');
   } finally { await browser.close(); }

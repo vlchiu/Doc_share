@@ -102,7 +102,9 @@ function NotificationBell() {
         }
       }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+        // Disabling/removing a focused button can emit blur with no destination.
+        // Only close for an actual focus move outside; mousedown/Escape handle dismissal.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
       <Motion.button
