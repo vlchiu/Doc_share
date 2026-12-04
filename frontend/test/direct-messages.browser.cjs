@@ -83,9 +83,15 @@ const assert = require('node:assert/strict');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       if (width === 375) await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'docshare-messages-mobile.png'), fullPage: true });
     }
-    await page.getByRole('button', { name: 'Người dùng', exact: true }).click();
+    // Mobile shows either the selected thread or the inbox list.
+    const peopleTab = page.getByRole('button', { name: 'Người dùng', exact: true });
+    await peopleTab.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Danh sách hội thoại' }).click();
+    await panel.waitFor({ state: 'hidden' });
+    await peopleTab.click();
     await page.getByRole('textbox', { name: 'Tìm theo tên' }).fill('Bạn');
-    await page.getByRole('button', { name: 'Bạn học', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Bạn học', exact: true }).click();
+    await panel.getByText('Chào bạn', { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS direct messages browser: user/admin start, persisted replies, polling, retry idempotency, older messages, read errors, safe content, search and responsive.');
   } finally { await browser.close(); }
