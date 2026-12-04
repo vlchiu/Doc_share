@@ -80,7 +80,7 @@ export function Hero({
   compact = false,
 }) {
   return (
-    <section className={`ds-hero ${compact ? "ds-hero-compact" : ""}`}>
+    <section className={`ds-hero ds-hero-${kind} ${compact ? "ds-hero-compact" : ""}`}>
       <div className="relative z-10 max-w-[70%] max-sm:max-w-full">
         <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-[#080c2e] lg:text-[34px]">
           {title}
@@ -92,7 +92,7 @@ export function Hero({
         )}
         {children}
       </div>
-      <DocumentArt kind={kind} />
+      {kind === "study" ? <img className="ds-study-art" src="/illustrations/study.svg" alt="" /> : <DocumentArt kind={kind} />}
     </section>
   );
 }
@@ -146,6 +146,7 @@ export function VipPromo() {
 export function QuickAI() {
   return (
     <Panel
+      className="ds-ai-panel"
       title={
         <span className="flex items-center gap-2">
           <Bot className="text-blue-600" />

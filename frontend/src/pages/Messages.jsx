@@ -152,7 +152,7 @@ function Inbox() {
   return <div className='space-y-5'>
     <div><h1 className='text-2xl font-bold'>Tin nhắn</h1><p className='mt-2 text-sm text-slate-500'>Nhắn riêng với người dùng hoặc chọn admin để liên hệ hỗ trợ.</p></div>
     {openError && <p role='alert' className='text-rose-700'>{openError}{target && <button className='ml-2 underline' onClick={() => setOpenRevision(value => value + 1)}>Thử mở lại</button>}</p>}
-    <div className='grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]'>
+    <div className={`ds-inbox grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)] ${id ? 'ds-inbox-selected' : ''}`}>
       <aside className='min-w-0 space-y-4 rounded-2xl border border-blue-100 bg-white p-4'>
         <h2 className='font-semibold'>Bắt đầu trò chuyện</h2>
         <div className='flex flex-wrap gap-2'><button className={mode === 'people' ? 'ds-button-primary' : 'ds-button-outline'} aria-pressed={mode === 'people'} onClick={() => setMode('people')}>Người dùng</button><button className={mode === 'admin' ? 'ds-button-primary' : 'ds-button-outline'} aria-pressed={mode === 'admin'} onClick={() => setMode('admin')}>Liên hệ admin</button></div>
@@ -170,7 +170,7 @@ function Inbox() {
         {data && !data.threads?.length && <p className='text-sm text-slate-500'>Chưa có hội thoại.</p>}
         <div className='flex items-center justify-between gap-2 text-sm'><button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>← Trước</button><span>Trang {page}</span><button disabled={!data?.hasMore} onClick={() => setPage(p => p + 1)}>Sau →</button></div>
       </aside>
-      {id ? <Thread key={id} id={id} /> : <div className='rounded-2xl border border-dashed p-8 text-center text-slate-500'>{opening ? 'Đang mở hội thoại…' : 'Chọn một người dùng, admin hoặc hội thoại để bắt đầu.'}</div>}
+      {id ? <div className='min-w-0'><button className='ds-inbox-back ds-button-outline mb-3' onClick={() => setParams({})}>← Danh sách hội thoại</button><Thread key={id} id={id} /></div> : <div className='rounded-2xl border border-dashed p-8 text-center text-slate-500'>{opening ? 'Đang mở hội thoại…' : 'Chọn một người dùng, admin hoặc hội thoại để bắt đầu.'}</div>}
     </div>
   </div>;
 }

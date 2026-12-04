@@ -91,7 +91,7 @@ export default function AppShell({ user, children }) {
       ];
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      <nav aria-label="Điều hướng chính" className="space-y-2">
+      <nav aria-label="Điều hướng chính" className="space-y-1">
         {nav.map(([to, label, Icon], index) => {
           const NavIcon = Icon;
           return (
@@ -272,6 +272,7 @@ export default function AppShell({ user, children }) {
           id="main-content"
           tabIndex={-1}
           className="ds-main"
+          data-section={location.pathname.split("/")[1] || "home"}
           onClick={() => {
             if (menu) setMenu(false);
           }}

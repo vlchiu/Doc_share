@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
   UploadCloud,
@@ -38,6 +38,7 @@ const categoryStyles = [
 const categoryIcons = [Laptop, Code, BookOpen, ChartColumn, Palette];
 export default function Home({ catalog = false }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
   const [search, setSearch] = useState(query.get("search") || "");
   const [debounced, setDebounced] = useState(search);
@@ -241,6 +242,7 @@ export default function Home({ catalog = false }) {
       <div className="min-w-0">
         <Hero
           compact={isCatalog}
+          kind={isCatalog ? "search" : "study"}
           title={
             isCatalog ? (
               "Tìm kiếm tài liệu"
@@ -258,7 +260,13 @@ export default function Home({ catalog = false }) {
           }
         >
           {!isCatalog && (
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="mt-5 space-y-3">
+              <form className="ds-hero-search" onSubmit={e => { e.preventDefault(); navigate(`/documents?search=${encodeURIComponent(search.trim())}`); }}>
+                <Search size={20} aria-hidden="true" />
+                <input aria-label="Tìm tài liệu" placeholder="Bạn muốn học gì hôm nay?" value={search} onChange={e => setSearch(e.target.value)} />
+                <button className="ds-button-primary">Tìm kiếm</button>
+              </form>
+              <div className="flex flex-wrap gap-3">
               <Link to="/upload" className="ds-button-primary text-sm">
                 <UploadCloud size={18} />
                 Tải tài liệu
@@ -270,6 +278,7 @@ export default function Home({ catalog = false }) {
                 <Sparkles size={18} />
                 Dùng AI Chat
               </Link>
+              </div>
             </div>
           )}
         </Hero>

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import Brand from "./Brand";
-import { DocumentArt, FeatureList } from "./Primitives";
+import { FeatureList } from "./Primitives";
 export default function AuthLayout({ register = false, children }) {
   return (
     <div className="ds-auth">
@@ -31,7 +31,7 @@ export default function AuthLayout({ register = false, children }) {
           </p>
           <FeatureList />
         </div>
-        <DocumentArt />
+        <img className="ds-auth-art" src="/illustrations/study.svg" alt="" />
         <p className="ds-auth-tagline">
           Tri thức
           <br />
