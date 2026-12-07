@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
-  UploadCloud,
-  Sparkles,
-  ArrowRight,
+  Bell,
+  Users,
   Laptop,
   Code,
   BookOpen,
@@ -22,12 +21,11 @@ import { ErrorState } from "../components/docshare/ResourceState";
 import {
   Hero,
   Panel,
-  FeatureList,
   MoreLink,
   QuickAI,
   VipPromo,
 } from "../components/docshare/Primitives";
-import DocumentCard, { DocumentRow } from "../components/docshare/DocumentCard";
+import DocumentCard from "../components/docshare/DocumentCard";
 const categoryStyles = [
   "bg-violet-50 text-violet-600",
   "bg-emerald-50 text-emerald-600",
@@ -36,11 +34,74 @@ const categoryStyles = [
   "bg-pink-50 text-pink-600",
 ];
 const categoryIcons = [Laptop, Code, BookOpen, ChartColumn, Palette];
+const homeSorts = [
+  ["newest", "Mới nhất"],
+  ["downloads", "Được tải nhiều"],
+  ["views", "Được xem nhiều"],
+];
+
+function HomeGroups() {
+  const { data, loading, error, retry } = useRemoteData("/groups");
+  const groups = Array.isArray(data) ? data.slice(0, 3) : [];
+  return (
+    <section className="mt-7">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Nhóm học tập của bạn</h2>
+        <MoreLink to="/groups" />
+      </div>
+      {loading && <p role="status">Đang tải nhóm học tập…</p>}
+      {error && <ErrorState title="Chưa thể tải nhóm" error={error} onRetry={retry} />}
+      {!loading && !error && !groups.length && (
+        <Panel><Link className="text-sm font-medium text-blue-700" to="/groups">Mở trang nhóm học tập</Link></Panel>
+      )}
+      <div className="ds-home-groups">
+        {groups.map((group) => (
+          <Link className="ds-home-group" to={`/groups/${group.id}`} key={group.id}>
+            <span className="ds-group-icon"><Users size={24} /></span>
+            <span className="min-w-0">
+              <strong className="line-clamp-2 text-sm">{group.name}</strong>
+              {group._count?.members != null && <span className="block text-xs text-slate-600">{group._count.members} thành viên</span>}
+              {group.description && <span className="mt-1 line-clamp-2 text-xs text-slate-600">{group.description}</span>}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HomeActivity() {
+  const { data, loading, error, retry } = useRemoteData("/notifications");
+  const notifications = data?.notifications?.slice(0, 4) || [];
+  return (
+    <Panel title="Hoạt động gần đây" className="ds-home-activity">
+      {loading && <p role="status" className="text-sm">Đang tải hoạt động…</p>}
+      {error && <ErrorState title="Chưa thể tải hoạt động" error={error} onRetry={retry} />}
+      {!loading && !error && !notifications.length && <p className="text-sm text-slate-600">Chưa có thông báo mới để hiển thị.</p>}
+      {notifications.map((notice) => {
+        const content = (
+          <>
+            <span className="ds-activity-icon"><Bell size={18} /></span>
+            <span className="min-w-0">
+              <span className="block break-words text-sm">{notice.content}</span>
+              {notice.created_at && <time className="mt-1 block text-xs text-slate-600" dateTime={notice.created_at}>{new Date(notice.created_at).toLocaleString("vi-VN")}</time>}
+            </span>
+          </>
+        );
+        return notice.link
+          ? <Link key={notice.id} className="ds-activity-row" to={notice.link}>{content}</Link>
+          : <div key={notice.id} className="ds-activity-row">{content}</div>;
+      })}
+    </Panel>
+  );
+}
+
 export default function Home({ catalog = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
   const [search, setSearch] = useState(query.get("search") || "");
+  const [heroSearch, setHeroSearch] = useState("");
   const [debounced, setDebounced] = useState(search);
   const [category, setCategory] = useState(query.get("category") || "");
   const [fileType, setFileType] = useState("");
@@ -59,6 +120,7 @@ export default function Home({ catalog = false }) {
   const [retry, setRetry] = useState(0);
   const currentType = query.get("type") || "";
   const isCatalog = catalog || !!location.search;
+  const signedIn = !!localStorage.getItem("token");
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounced(search);
@@ -74,7 +136,7 @@ export default function Home({ catalog = false }) {
     setError("");
     const params = new URLSearchParams({
       page,
-      limit: isCatalog ? 12 : 4,
+      limit: isCatalog ? 12 : 5,
       sortBy,
       ...(debounced && { search: debounced }),
       ...(category && { category }),
@@ -238,7 +300,7 @@ export default function Home({ catalog = false }) {
     </>
   );
   return (
-    <div className={isCatalog ? "" : "ds-columns"}>
+    <div className={isCatalog ? "" : "ds-columns ds-home"}>
       <div className="min-w-0">
         <Hero
           compact={isCatalog}
@@ -248,45 +310,29 @@ export default function Home({ catalog = false }) {
               "Tìm kiếm tài liệu"
             ) : (
               <>
-                Khám phá tài liệu thông minh cùng{" "}
-                <span className="text-blue-600">DocShare</span>
+                Khám phá, chia sẻ và học tập hiệu quả cùng{" "}
+                <span className="ds-hero-brand">DocShare</span>
               </>
             )
           }
           description={
             isCatalog
               ? "Khám phá tài liệu từ cộng đồng DocShare"
-              : "Tài liệu chất lượng, hỗ trợ bởi AI, tìm kiếm web và nhiều tính năng hữu ích."
+              : "Tìm tài liệu học tập, trao đổi cùng nhóm và hỏi AI từ chính tài liệu của bạn."
           }
         >
           {!isCatalog && (
-            <div className="mt-5 space-y-3">
-              <form className="ds-hero-search" onSubmit={e => { e.preventDefault(); navigate(`/documents?search=${encodeURIComponent(search.trim())}`); }}>
-                <Search size={20} aria-hidden="true" />
-                <input aria-label="Tìm tài liệu" placeholder="Bạn muốn học gì hôm nay?" value={search} onChange={e => setSearch(e.target.value)} />
-                <button className="ds-button-primary">Tìm kiếm</button>
-              </form>
-              <div className="flex flex-wrap gap-3">
-              <Link to="/upload" className="ds-button-primary text-sm">
-                <UploadCloud size={18} />
-                Tải tài liệu
-              </Link>
-              <Link
-                to="/ai-chat"
-                className="ds-button-outline bg-white text-sm"
-              >
-                <Sparkles size={18} />
-                Dùng AI Chat
-              </Link>
-              </div>
-            </div>
+            <form className="ds-hero-search mt-5" onSubmit={(event) => {
+              event.preventDefault();
+              const keyword = heroSearch.trim();
+              navigate(keyword ? `/documents?search=${encodeURIComponent(keyword)}` : "/documents");
+            }}>
+              <Search size={20} aria-hidden="true" />
+              <input aria-label="Tìm tài liệu" placeholder="Tìm tài liệu…" value={heroSearch} onChange={(event) => setHeroSearch(event.target.value)} />
+              <button className="ds-button-primary">Tìm kiếm</button>
+            </form>
           )}
         </Hero>
-        {!isCatalog && (
-          <div className="ds-home-features">
-            <FeatureList horizontal />
-          </div>
-        )}
         {isCatalog ? (
           <>
             <form
@@ -311,32 +357,29 @@ export default function Home({ catalog = false }) {
           </>
         ) : (
           <section className="my-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-bold">Khám phá theo danh mục</h2>
-              <MoreLink />
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            <div className="ds-home-categories" role="group" aria-label="Danh mục tài liệu">
               {categories.slice(0, 5).map((cat, index) => {
                 const Icon = categoryIcons[index % 5];
                 return (
                   <Link
                     to={`/documents?category=${cat.id}`}
                     key={cat.id}
-                    className={`relative rounded-xl p-4 ${categoryStyles[index % 5]}`}
+                    className={`ds-home-category ${categoryStyles[index % 5]}`}
                   >
                     <Icon
-                      className="mb-3 rounded-lg bg-white/70 p-2"
-                      size={42}
+                      size={25}
                     />
                     <h3 className="text-sm font-semibold text-[#111633]">
                       {cat.name}
                     </h3>
-                    <p className="mt-1 text-[11px]">
-                      Khám phá <ArrowRight size={12} className="inline" />
-                    </p>
+
                   </Link>
                 );
               })}
+              <Link className="ds-home-category bg-slate-100 text-slate-700" to="/documents">
+                <Grid2X2 size={25} />
+                <span className="text-sm font-semibold">Tất cả</span>
+              </Link>
             </div>
             {categoryResource.loading && <p role="status">Đang tải danh mục…</p>}
             {categoryResource.error && (
@@ -356,7 +399,7 @@ export default function Home({ catalog = false }) {
                 ? debounced
                   ? `Kết quả tìm kiếm cho “${debounced}”`
                   : "Khám phá tài liệu"
-                : "Tài liệu mới nhất"}
+                : "Tài liệu nổi bật"}
             </h2>
             {isCatalog && !loading && !error && (
               <p className="mt-1 text-xs text-[#7181a8]">
@@ -385,7 +428,14 @@ export default function Home({ catalog = false }) {
               </button>
             </div>
           ) : (
-            <MoreLink />
+            <>
+              <div className="ds-home-sorts" role="group" aria-label="Sắp xếp tài liệu nổi bật">
+                {homeSorts.map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={sortBy === value} onClick={() => setSortBy(value)}>{label}</button>
+                ))}
+              </div>
+              <MoreLink />
+            </>
           )}
         </div>
         {error ? (
@@ -400,10 +450,10 @@ export default function Home({ catalog = false }) {
           </Panel>
         ) : loading ? (
           <div
-            className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+            className={isCatalog ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "ds-home-documents"}
             aria-label="Đang tải tài liệu"
           >
-            {[1, 2, 3, 4].map((n) => (
+            {Array.from({ length: isCatalog ? 4 : 5 }, (_, index) => index).map((n) => (
               <div
                 key={n}
                 className="h-64 animate-pulse rounded-xl bg-blue-50"
@@ -415,7 +465,7 @@ export default function Home({ catalog = false }) {
             className={
               list
                 ? "grid gap-3"
-                : "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4"
+                : isCatalog ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4" : "ds-home-documents"
             }
           >
             {documents.map((doc) => (
@@ -460,29 +510,12 @@ export default function Home({ catalog = false }) {
             </button>
           </nav>
         )}
+        {!isCatalog && signedIn && <HomeGroups />}
       </div>
       {!isCatalog && (
         <aside className="space-y-3">
           <QuickAI />
-          <Panel title="Tài liệu gần đây" action={<MoreLink />}>
-            {documents.length ? (
-              documents.map((doc) => <DocumentRow key={doc.id} doc={doc} />)
-            ) : (
-              <p className="text-xs text-slate-500">
-                Chưa có tài liệu để hiển thị.
-              </p>
-            )}
-          </Panel>
-          <Panel title="Khám phá thêm">
-            <Link
-              to="/web-search"
-              className="flex items-center gap-2 text-sm text-blue-600"
-            >
-              <Search size={18} />
-              Tìm thông tin trên web
-              <ArrowRight size={16} />
-            </Link>
-          </Panel>
+          {signedIn && <HomeActivity />}
           <VipPromo />
         </aside>
       )}

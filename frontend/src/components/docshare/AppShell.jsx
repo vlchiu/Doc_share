@@ -21,22 +21,43 @@ import {
   UploadCloud,
   Download,
   Trash2,
+  CircleHelp,
+  BookOpen,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import Brand from "./Brand";
 import Footer from "./Footer";
 import NotificationBell from "../NotificationBell";
-const items = [
-  ["/", "Trang chủ", Home],
-  ["/documents", "Tài liệu", FileText],
-  ["/collections", "Bộ sưu tập", FolderOpen],
-  ["/groups", "Nhóm học tập", Users],
-  ["/messages", "Tin nhắn", MessageCircle],
-  ["/ai-chat", "AI Chat", MessageCircle],
-  ["/web-search", "Web Search", Globe],
-  ["/vip", "VIP", Crown],
-  ["/profile", "Hồ sơ", User],
+const navigationGroups = [
+  ["", [
+    ["/", "Trang chủ", Home],
+    ["/documents", "Kho tài liệu", FileText],
+    ["/upload", "Đăng tải tài liệu", UploadCloud],
+    ["/collections", "Bộ sưu tập", FolderOpen],
+    ["/groups", "Nhóm học tập", Users],
+  ]],
+  ["Học tập & trao đổi", [
+    ["/ai-chat", "AI Chat", Sparkles],
+    ["/web-search", "Tìm kiếm web", Globe],
+    ["/messages", "Tin nhắn", MessageCircle],
+  ]],
+  ["Cá nhân", [
+    ["/profile", "Hồ sơ", User],
+    ["/my-documents", "Tài liệu của tôi", FileText],
+    ["/saved-documents", "Tài liệu đã lưu", Bookmark],
+    ["/download-history", "Lịch sử tải xuống", Download],
+    ["/trash", "Thùng rác", Trash2],
+  ]],
+  ["Nâng cấp & hỗ trợ", [
+    ["/vip", "Gói VIP", Crown],
+    ["/support", "Hỗ trợ", CircleHelp],
+    ["/help", "Hướng dẫn", BookOpen],
+    ["/terms", "Điều khoản", ShieldCheck],
+  ]],
 ];
 export default function AppShell({ user, children }) {
+  const searchInput = useRef(null);
   const menuTrigger = useRef(null);
   const menuPanel = useRef(null);
   const [drawer, setDrawer] = useState(false);
@@ -46,6 +67,10 @@ export default function AppShell({ user, children }) {
   const navigate = useNavigate();
   useEffect(() => {
     const escape = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInput.current?.focus();
+      }
       if (event.key === "Escape") {
         setDrawer(false);
         setMenu(false);
@@ -76,68 +101,49 @@ export default function AppShell({ user, children }) {
   const isAdmin = location.pathname === "/admin" && user?.role === "ADMIN";
   const nav = isAdmin
     ? [
-        ["/admin", "Tổng quan", Home],
-        ["/admin?tab=users", "Người dùng", User],
-        ["/admin?tab=pending", "Duyệt tài liệu", FileText],
-        ["/admin?tab=categories", "Danh mục", Bookmark],
-        ["/admin?tab=reports", "Báo cáo", Globe],
-        ["/admin?tab=ai", "AI kiểm duyệt", MessageCircle],
-        ["/admin?tab=trash", "Thùng rác", Trash2],
-        ["/", "Trang người dùng", LogOut],
+        ["", [
+          ["/admin", "Tổng quan", Home],
+          ["/admin?tab=users", "Người dùng", User],
+          ["/admin?tab=pending", "Duyệt tài liệu", FileText],
+          ["/admin?tab=categories", "Danh mục", Bookmark],
+          ["/admin?tab=reports", "Báo cáo", Globe],
+          ["/admin?tab=ai", "AI kiểm duyệt", MessageCircle],
+          ["/admin?tab=trash", "Thùng rác", Trash2],
+          ["/", "Trang người dùng", LogOut],
+        ]],
       ]
     : [
-        ...items,
-        ...(user?.role === "ADMIN" ? [["/admin", "Quản trị", Settings]] : []),
+        ...navigationGroups,
+        ...(user?.role === "ADMIN" ? [["Quản lý", [["/admin", "Quản trị", Settings]]]] : []),
       ];
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <nav aria-label="Điều hướng chính" className="space-y-1">
-        {nav.map(([to, label, Icon], index) => {
-          const NavIcon = Icon;
-          return (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              onClick={close}
-              className={({ isActive }) =>
-                `ds-nav-item ${(isAdmin ? location.pathname + location.search === to : isActive || (to === "/documents" && location.pathname.startsWith("/documents/"))) ? "ds-nav-active" : ""} ${index === 5 ? "mt-6 border-t border-blue-50 pt-6" : ""}`
-              }
-            >
-              <NavIcon
-                size={21}
-                className={to === "/vip" ? "text-amber-500" : ""}
-              />
-              {label}
-            </NavLink>
-          );
-        })}
-      </nav>
-      <div className="mt-auto pt-10">
-        <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
-          <p className="text-xs font-semibold">Không gian tri thức của bạn</p>
-          <p className="my-3 text-xs leading-relaxed text-[#7181a8]">
-            Lưu và chia sẻ những tài liệu hữu ích cùng DocShare.
-          </p>
-          <Link
-            to="/upload"
-            onClick={close}
-            className="ds-button-outline w-full text-xs"
-          >
-            <UploadCloud size={16} />
-            Tải tài liệu lên
-          </Link>
-          <Link
-            to="/vip"
-            onClick={close}
-            className="mt-3 flex justify-center gap-2 text-xs text-blue-600"
-          >
-            <Crown size={15} className="text-amber-500" />
-            Nâng cấp VIP
-          </Link>
+    <nav aria-label="Điều hướng chính" className="ds-nav">
+      {nav.map(([title, links]) => (
+        <div className="ds-nav-group" key={title}>
+          {title && <p className="ds-nav-group-title">{title}</p>}
+          {links.map(([to, label, icon]) => {
+            const NavIcon = icon;
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/"}
+                onClick={close}
+                className={({ isActive }) => {
+                  const active = isAdmin
+                    ? location.pathname + location.search === to
+                    : isActive || (to === "/documents" && location.pathname.startsWith("/documents/"));
+                  return `ds-nav-item ${active ? "ds-nav-active" : ""}`;
+                }}
+              >
+                <NavIcon size={18} className={to === "/vip" ? "text-amber-500" : ""} />
+                {label}
+              </NavLink>
+            );
+          })}
         </div>
-      </div>
-    </div>
+      ))}
+    </nav>
   );
   return (
     <div className="ds-shell">
@@ -145,7 +151,7 @@ export default function AppShell({ user, children }) {
         Bỏ qua điều hướng
       </a>
       <header className="ds-header">
-        <div className="flex items-center gap-3">
+        <div className="ds-header-brand flex items-center gap-3">
           <button
             className="ds-icon-button lg:hidden"
             aria-label="Mở điều hướng"
@@ -166,15 +172,18 @@ export default function AppShell({ user, children }) {
         >
           <Search size={20} />
           <input
+            ref={searchInput}
+            aria-keyshortcuts="Control+k Meta+k"
             aria-label="Tìm tài liệu toàn trang"
             placeholder="Tìm kiếm tài liệu, chủ đề, tác giả…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
+          <kbd className="ds-search-shortcut" aria-hidden="true">Ctrl K</kbd>
         </form>
-        <div className="relative flex items-center gap-3">
-          {authenticated && <MessageInboxLink key={user?.id} />}
+        <div className="ds-header-actions relative flex items-center gap-3">
           {authenticated && <NotificationBell />}
+          {authenticated && <MessageInboxLink key={user?.id} />}
           {authenticated ? (
             <>
               <button

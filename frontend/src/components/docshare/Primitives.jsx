@@ -7,6 +7,10 @@ import {
   ShieldCheck,
   Crown,
   Bot,
+  MessageCircle,
+  ListChecks,
+  CircleHelp,
+  Layers,
 } from "lucide-react";
 export function Panel({ title, action, children, className = "" }) {
   return (
@@ -92,7 +96,7 @@ export function Hero({
         )}
         {children}
       </div>
-      {kind === "study" ? <img className="ds-study-art" src="/illustrations/study.svg" alt="" /> : <DocumentArt kind={kind} />}
+      {kind !== "study" && <DocumentArt kind={kind} />}
     </section>
   );
 }
@@ -124,19 +128,19 @@ export function FeatureList({ horizontal = false }) {
 }
 export function VipPromo() {
   return (
-    <Panel className="!bg-gradient-to-br from-amber-50 to-orange-50 !border-amber-100">
+    <Panel className="ds-home-vip !bg-gradient-to-br from-amber-50 to-orange-50 !border-amber-100">
       <div className="flex gap-3">
         <Crown className="shrink-0 text-amber-500" size={32} />
         <div>
           <h2 className="font-bold text-sm">Nâng cấp DocShare VIP</h2>
           <p className="mt-1 text-xs leading-relaxed text-[#7181a8]">
-            Khám phá gói thành viên và tải tài liệu không giới hạn.
+            Xem quyền lợi và hạn mức của các gói thành viên.
           </p>
         </div>
       </div>
       <Link
         to="/vip"
-        className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950"
+        className="ds-vip-link mt-4 flex items-center justify-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950"
       >
         Khám phá gói VIP <ArrowRight size={16} />
       </Link>
@@ -145,35 +149,25 @@ export function VipPromo() {
 }
 export function QuickAI() {
   return (
-    <Panel
-      className="ds-ai-panel"
-      title={
-        <span className="flex items-center gap-2">
-          <Bot className="text-blue-600" />
-          Trợ lý AI nhanh
-        </span>
-      }
-    >
-      <p className="-mt-2 mb-3 text-xs text-[#7181a8]">
-        Hỏi, tóm tắt, phân tích tài liệu của bạn
-      </p>
-      <div className="space-y-2">
-        {[
-          "Tóm tắt tài liệu",
-          "Giải thích khái niệm",
-          "Tìm tài liệu liên quan",
-        ].map((text, index) => (
-          <Link
-            to={index === 2 ? "/documents" : "/ai-chat"}
-            key={text}
-            className="flex items-center gap-2 rounded-full bg-[#f3f6fc] px-3 py-2.5 text-xs"
-          >
-            <FileText size={15} />
-            {text}
-            <ArrowRight size={14} className="ml-auto" />
-          </Link>
-        ))}
+    <Panel className="ds-ai-panel ds-home-ai">
+      <div className="ds-home-ai-heading">
+        <h2 className="flex items-center gap-2 text-lg font-bold"><Bot size={22} /> Trợ lý AI DocShare</h2>
+        <p className="mt-2 text-sm text-slate-600">Hỏi đáp, tóm tắt và giải thích tài liệu học tập.</p>
       </div>
+      <div className="ds-home-ai-actions">
+        {[
+          [FileText, "Hỏi từ tài liệu", "/documents"],
+          [ListChecks, "Tóm tắt nội dung", "/ai-chat?task=summary"],
+          [CircleHelp, "Giải thích khái niệm", "/ai-chat?task=explain"],
+          [Layers, "Tìm tài liệu liên quan", "/documents"],
+        ].map(([icon, label, to]) => {
+          const ActionIcon = icon;
+          return <Link to={to} key={label}><ActionIcon size={16} />{label}</Link>;
+        })}
+      </div>
+      <Link to="/ai-chat" className="ds-home-ai-cta">
+        <MessageCircle size={17} /> Bắt đầu trò chuyện với AI <ArrowRight size={16} />
+      </Link>
     </Panel>
   );
 }

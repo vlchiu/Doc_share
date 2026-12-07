@@ -65,7 +65,9 @@ function ChatSession({ user }) {
   const alive = useRef(true);
   const [document, setDocument] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
+  const task = params.get("task");
+  const initialPrompt = task === "summary" ? actions[0][1] : task === "explain" ? actions[1][1] : "";
+  const [input, setInput] = useState(conversationId ? "" : initialPrompt);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);

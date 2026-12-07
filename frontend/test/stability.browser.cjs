@@ -153,7 +153,7 @@ const assert = require("node:assert/strict");
     });
     await page.goto(base + "/");
     await page
-      .getByRole("heading", { name: /Khám phá tài liệu thông minh/ })
+      .getByRole("heading", { level: 1, name: /DocShare/ })
       .waitFor();
     assert.ok(
       !loaded.some((url) =>

@@ -75,9 +75,13 @@ export default function DocumentCard({ doc, list = false, compact = false }) {
               "Khám phá nội dung và trao đổi cùng cộng đồng DocShare."}
           </p>
         )}
-        <span className="my-2 w-fit rounded-md bg-blue-50 px-2 py-1 text-[11px] text-blue-600">
-          {doc.category?.name || doc.doc_type || "Tài liệu"}
-        </span>
+        {compact && doc.user?.name ? (
+          <span className="my-2 truncate text-xs text-slate-600">{doc.user.name}</span>
+        ) : (
+          <span className="my-2 w-fit rounded-md bg-blue-50 px-2 py-1 text-[11px] text-blue-600">
+            {doc.category?.name || doc.doc_type || "Tài liệu"}
+          </span>
+        )}
         <div className="mt-auto flex items-center justify-between gap-2 text-[11px] text-[#7181a8]">
           <span className="flex items-center gap-1">
             <Eye size={13} />

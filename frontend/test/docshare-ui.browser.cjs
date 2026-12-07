@@ -74,6 +74,8 @@ const fs = require("node:fs");
     let data = {};
     if (path === "/auth/me") data = user;
     else if (path === "/categories") data = categories;
+    else if (path === "/groups")
+      data = [{ id: 1, name: "Nhóm Cơ sở dữ liệu", _count: { members: 3 } }];
     else if (path === "/documents")
       data = {
         documents: docs.slice(0, Number(url.searchParams.get("limit")) || 8),
@@ -141,7 +143,7 @@ const fs = require("node:fs");
       });
     else if (path === "/auth/register") data = { message: "Đã gửi OTP" };
     else if (path === "/notifications")
-      data = { notifications: [], unreadCount: 0 };
+      data = { notifications: [{ id: 1, content: "Bộ sưu tập có tài liệu mới", link: "/collections/1" }], unreadCount: 1 };
     return route.fulfill({ json: data });
   });
   const base = process.env.TEST_BASE_URL || "http://127.0.0.1:5174";
@@ -185,7 +187,29 @@ const fs = require("node:fs");
       console.log("PASS", path, width);
     }
   }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(base + "/");
+  await page.getByRole("link", { name: /Nhóm Cơ sở dữ liệu/ }).waitFor();
+  assert.ok(await page.locator(".ds-header-actions").evaluate((actions) =>
+    actions.getBoundingClientRect().right <= innerWidth - 8,
+  ), "Mobile header actions keep right padding at 320 px");
   await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("link", { name: /Nhóm Cơ sở dữ liệu/ }).waitFor();
+  await page.getByRole("link", { name: "Bộ sưu tập có tài liệu mới" }).waitFor();
+  const featuredRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname.endsWith("/api/documents") && url.searchParams.get("sortBy") === "downloads";
+  });
+  await page.getByRole("button", { name: "Được tải nhiều" }).click();
+  await featuredRequest;
+  await page.keyboard.press("Control+k");
+  assert.ok(await page.getByLabel("Tìm tài liệu toàn trang").evaluate((input) => document.activeElement === input));
+  const heroSearch = page.getByLabel("Tìm tài liệu", { exact: true });
+  await heroSearch.fill("Cơ sở dữ liệu");
+  await page.waitForTimeout(450);
+  assert.ok(!requests.some((request) => new URLSearchParams(request.query).get("search") === "Cơ sở dữ liệu"));
+  await heroSearch.press("Enter");
+  await page.waitForURL((url) => url.pathname === "/documents" && url.searchParams.get("search") === "Cơ sở dữ liệu");
   await page.goto(base + "/documents");
   await page.getByRole("button", { name: "PPT", exact: true }).click();
   await page.waitForTimeout(500);
