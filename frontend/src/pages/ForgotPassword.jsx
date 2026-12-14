@@ -1,3 +1,4 @@
+import { KeyRound, Mail } from "lucide-react";
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -24,7 +25,7 @@ function ForgotPassword() {
       <div style={{ background: '#fff', borderRadius: '16px', padding: '48px 40px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', maxWidth: '420px', width: '100%' }}>
         {sent ? (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '56px' }}>📧</div>
+            <Mail size={50} className="mx-auto mb-3 text-emerald-700" aria-hidden="true" />
             <h2 style={{ color: '#1a1a1a', margin: '16px 0 8px' }}>Kiểm tra email!</h2>
             <p style={{ color: '#64748b', lineHeight: 1.6 }}>
               Nếu email <strong>{email}</strong> tồn tại trong hệ thống, chúng tôi đã gửi link đặt lại mật khẩu. Link có hiệu lực trong <strong>1 giờ</strong>.
@@ -38,7 +39,7 @@ function ForgotPassword() {
           </div>
         ) : (
           <>
-            <h2 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 'bold', color: '#1a1a1a' }}>🔑 Quên mật khẩu</h2>
+            <h2 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 'bold', color: '#1a1a1a' }}><KeyRound size={21} className="ds-inline-icon" aria-hidden="true" /> Quên mật khẩu</h2>
             <p style={{ margin: '0 0 28px', color: '#64748b', fontSize: '14px' }}>Nhập email đã đăng ký, chúng tôi sẽ gửi link đặt lại mật khẩu.</p>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>

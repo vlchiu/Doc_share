@@ -1,10 +1,10 @@
+import { Calendar, Download, Eye, FileText, Folder, Inbox } from "lucide-react";
 import useRemoteData from "../hooks/useRemoteData";
 import { ErrorState } from "../components/docshare/ResourceState";
 import UserConnections from "../components/docshare/UserConnections";
 import { useParams, Link } from "react-router-dom";
 import Spinner from "../components/Spinner";
 import {
-  FILE_ICONS,
   FILE_BADGE_COLORS,
   getFileLabel,
 } from "../utils/fileHelper";
@@ -118,8 +118,8 @@ function UserProfile({ currentUserId }) {
             <p
               style={{ margin: "0 0 10px", color: "#64748b", fontSize: "13px" }}
             >
-              📅 Tham gia{" "}
-              {new Date(user.created_at).toLocaleDateString("vi-VN")} · 📄{" "}
+              <Calendar size={14} className="ds-inline-icon" aria-hidden="true" /> Tham gia{" "}
+              {new Date(user.created_at).toLocaleDateString("vi-VN")} · <FileText size={14} className="ds-inline-icon" aria-hidden="true" />{" "}
               {documents.length} tài liệu
             </p>
             {localStorage.getItem("token") && Number(userId) !== currentUserId && <Link to={`/messages?user=${userId}`} className="ds-button-outline my-3 inline-flex">Nhắn tin</Link>}
@@ -149,7 +149,7 @@ function UserProfile({ currentUserId }) {
             borderRadius: "14px",
           }}
         >
-          <div style={{ fontSize: "48px", marginBottom: "10px" }}>📭</div>
+          <Inbox size={40} className="mx-auto mb-3 text-emerald-700" aria-hidden="true" />
           <p style={{ color: "#64748b" }}>Chưa có tài liệu nào được duyệt.</p>
         </div>
       ) : (
@@ -161,7 +161,6 @@ function UserProfile({ currentUserId }) {
           }}
         >
           {documents.map((doc) => {
-            const fileIcon = FILE_ICONS[doc.file_type] || "📎";
             const fileLabel = getFileLabel(doc.file_type, doc.file_url);
             const badgeColor = FILE_BADGE_COLORS[fileLabel] || {
               bg: "#f1f5f9",
@@ -193,9 +192,7 @@ function UserProfile({ currentUserId }) {
                       "0 2px 10px rgba(0,0,0,0.04)")
                   }
                 >
-                  <span style={{ fontSize: "28px", flexShrink: 0 }}>
-                    {fileIcon}
-                  </span>
+                  <FileText size={26} className="shrink-0" style={{ color: badgeColor.color }} aria-hidden="true" />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
@@ -235,7 +232,7 @@ function UserProfile({ currentUserId }) {
                     <p
                       style={{ margin: 0, fontSize: "12px", color: "#64748b" }}
                     >
-                      📁 {doc.category?.name} · 👁️ {doc.view_count} · ⬇️{" "}
+                      <Folder size={13} className="ds-inline-icon" aria-hidden="true" /> {doc.category?.name} · <Eye size={13} className="ds-inline-icon" aria-hidden="true" /> {doc.view_count} · <Download size={13} className="ds-inline-icon" aria-hidden="true" />{" "}
                       {doc.download_count}
                     </p>
                   </div>

@@ -1,21 +1,3 @@
-export const FILE_ICONS = {
-  'application/pdf': '📕',
-  'application/msword': '📘',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '📘',
-  'application/vnd.ms-excel': '📗',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '📗',
-  'application/vnd.ms-powerpoint': '📙',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': '📙',
-  'text/plain': '📄',
-  'image/jpeg': '🖼️',
-  'image/png': '🖼️',
-  'image/gif': '🖼️',
-  'application/zip': '🗜️',
-  'application/x-rar-compressed': '🗜️',
-  'application/xml': '📋',
-  'text/xml': '📋',
-};
-
 export const FILE_LABELS = {
   'application/pdf': 'PDF',
   'application/msword': 'DOC',

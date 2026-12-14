@@ -153,7 +153,7 @@ const assert = require("node:assert/strict");
     });
     await page.goto(base + "/");
     await page
-      .getByRole("heading", { level: 1, name: /DocShare/ })
+      .getByRole("heading", { level: 1, name: "Tổng quan" })
       .waitFor();
     assert.ok(
       !loaded.some((url) =>
@@ -162,7 +162,7 @@ const assert = require("node:assert/strict");
       "Heavy pages loaded eagerly",
     );
     await page.goto(base + "/admin?tab=users");
-    await page.getByPlaceholder("🔍 Tìm theo tên hoặc email...").waitFor();
+    await page.getByPlaceholder("Tìm theo tên hoặc email...").waitFor();
     let older;
     await page.route("**/api/admin/users?**", async (route) => {
       const search = new URL(route.request().url()).searchParams.get("search");
@@ -186,7 +186,7 @@ const assert = require("node:assert/strict");
         });
       return route.fallback();
     });
-    const search = page.getByPlaceholder("🔍 Tìm theo tên hoặc email...");
+    const search = page.getByPlaceholder("Tìm theo tên hoặc email...");
     await search.fill("old");
     await search.press("Enter");
     for (let i = 0; !older && i < 150; i++) await page.waitForTimeout(20);

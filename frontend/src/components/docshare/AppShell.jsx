@@ -1,7 +1,8 @@
 import MessageInboxLink from "./MessageInboxLink";
 import Modal from "./Modal";
+import { LayoutGroup, motion as Motion } from "framer-motion";
 import { useEffect, useState, useRef } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   FileText,
@@ -11,11 +12,14 @@ import {
   User,
   Settings,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Search,
   ChevronDown,
   LogOut,
   Bookmark,
+  Bell,
   FolderOpen,
   Users,
   UploadCloud,
@@ -41,6 +45,7 @@ const navigationGroups = [
     ["/ai-chat", "AI Chat", Sparkles],
     ["/web-search", "Tìm kiếm web", Globe],
     ["/messages", "Tin nhắn", MessageCircle],
+    ["/notifications", "Thông báo", Bell],
   ]],
   ["Cá nhân", [
     ["/profile", "Hồ sơ", User],
@@ -60,6 +65,7 @@ export default function AppShell({ user, children }) {
   const searchInput = useRef(null);
   const menuTrigger = useRef(null);
   const menuPanel = useRef(null);
+  const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState("");
@@ -116,37 +122,40 @@ export default function AppShell({ user, children }) {
         ...navigationGroups,
         ...(user?.role === "ADMIN" ? [["Quản lý", [["/admin", "Quản trị", Settings]]]] : []),
       ];
-  const sidebarContent = (
-    <nav aria-label="Điều hướng chính" className="ds-nav">
-      {nav.map(([title, links]) => (
-        <div className="ds-nav-group" key={title}>
-          {title && <p className="ds-nav-group-title">{title}</p>}
-          {links.map(([to, label, icon]) => {
-            const NavIcon = icon;
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === "/"}
-                onClick={close}
-                className={({ isActive }) => {
-                  const active = isAdmin
-                    ? location.pathname + location.search === to
-                    : isActive || (to === "/documents" && location.pathname.startsWith("/documents/"));
-                  return `ds-nav-item ${active ? "ds-nav-active" : ""}`;
-                }}
-              >
-                <NavIcon size={18} className={to === "/vip" ? "text-amber-500" : ""} />
-                {label}
-              </NavLink>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
+  const renderSidebar = (scope) => (
+    <LayoutGroup id={scope}>
+      <nav aria-label="Điều hướng chính" className="ds-nav">
+        {nav.map(([title, links]) => (
+          <div className="ds-nav-group" key={title}>
+            {title && <p className="ds-nav-group-title">{title}</p>}
+            {links.map(([to, label, icon]) => {
+              const NavIcon = icon;
+              const [path] = to.split("?");
+              const active = isAdmin
+                ? location.pathname + location.search === to
+                : location.pathname === path || (path !== "/" && location.pathname.startsWith(`${path}/`));
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={close}
+                  title={label}
+                  aria-current={active ? "page" : undefined}
+                  className={`ds-nav-item ${active ? "ds-nav-active" : ""}`}
+                >
+                  {active && <Motion.span layoutId="navigation-indicator" className="ds-nav-indicator" transition={{ type: "spring", stiffness: 390, damping: 36 }} />}
+                  <NavIcon size={18} aria-hidden="true" />
+                  <span className="ds-nav-label">{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+    </LayoutGroup>
   );
   return (
-    <div className="ds-shell">
+    <div className={`ds-shell ${collapsed ? "ds-shell-collapsed" : ""}`}>
       <a href="#main-content" className="ds-skip-link">
         Bỏ qua điều hướng
       </a>
@@ -182,7 +191,7 @@ export default function AppShell({ user, children }) {
           <kbd className="ds-search-shortcut" aria-hidden="true">Ctrl K</kbd>
         </form>
         <div className="ds-header-actions relative flex items-center gap-3">
-          {authenticated && <NotificationBell />}
+          {authenticated && location.pathname !== "/notifications" && <NotificationBell />}
           {authenticated && <MessageInboxLink key={user?.id} />}
           {authenticated ? (
             <>
@@ -271,10 +280,15 @@ export default function AppShell({ user, children }) {
         </div>
       </header>
       <div className="ds-shell-body">
-        <aside className="ds-sidebar">{sidebarContent}</aside>
+        <aside className="ds-sidebar" id="desktop-navigation">
+          <button type="button" className="ds-icon-button ds-sidebar-toggle" aria-controls="desktop-navigation" aria-label={collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+          </button>
+          {renderSidebar("desktop")}
+        </aside>
         {drawer && (
-          <Modal title="Điều hướng DocShare" onClose={close}>
-            {sidebarContent}
+          <Modal title="Điều hướng DocShare" onClose={close} variant="navigation">
+            {renderSidebar("mobile")}
           </Modal>
         )}
         <main
@@ -286,7 +300,9 @@ export default function AppShell({ user, children }) {
             if (menu) setMenu(false);
           }}
         >
-          {children}
+          <Motion.div key={location.pathname} className="ds-page-content" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }}>
+            {children}
+          </Motion.div>
         </main>
       </div>
       <Footer />

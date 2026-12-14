@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { motion as Motion } from "framer-motion";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
+  UploadCloud,
   Bell,
   Users,
   Laptop,
@@ -25,6 +27,7 @@ import {
   QuickAI,
   VipPromo,
 } from "../components/docshare/Primitives";
+const DashboardCarousel = lazy(() => import("../components/docshare/DashboardCarousel"));
 import DocumentCard from "../components/docshare/DocumentCard";
 const categoryStyles = [
   "bg-violet-50 text-violet-600",
@@ -300,225 +303,217 @@ export default function Home({ catalog = false }) {
     </>
   );
   return (
-    <div className={isCatalog ? "" : "ds-columns ds-home"}>
-      <div className="min-w-0">
-        <Hero
-          compact={isCatalog}
-          kind={isCatalog ? "search" : "study"}
-          title={
-            isCatalog ? (
-              "Tìm kiếm tài liệu"
+    <div className="ds-workspace">
+      {!isCatalog && (
+        <>
+          <header className="ds-dashboard-heading">
+            <div>
+              <h1>Tổng quan</h1>
+              <p>Không gian tài liệu và học tập của bạn.</p>
+            </div>
+            <Link className="ds-button-primary" to="/upload"><UploadCloud size={17} /> Đăng tải tài liệu</Link>
+          </header>
+          <Suspense fallback={<div className="ds-carousel ds-carousel-skeleton animate-pulse" aria-label="Đang tải banner" />}>
+            <DashboardCarousel />
+          </Suspense>
+          <form className="ds-hero-search ds-dashboard-search" onSubmit={(event) => {
+            event.preventDefault();
+            const keyword = heroSearch.trim();
+            navigate(keyword ? `/documents?search=${encodeURIComponent(keyword)}` : "/documents");
+          }}>
+            <Search size={20} aria-hidden="true" />
+            <input aria-label="Tìm tài liệu" placeholder="Tìm tài liệu…" value={heroSearch} onChange={(event) => setHeroSearch(event.target.value)} />
+            <button className="ds-button-primary">Tìm kiếm</button>
+          </form>
+        </>
+      )}
+      <div className={isCatalog ? "" : "ds-columns ds-home"}>
+        <div className="min-w-0">
+          {isCatalog && <Hero compact kind="search" title="Khám phá tài liệu" description="Tìm kiếm và lọc tài liệu từ cộng đồng DocShare." />}
+          {isCatalog ? (
+            <>
+              <form
+                className="relative -mt-3 mb-5 flex gap-2 rounded-xl border border-blue-100 bg-white p-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setDebounced(search);
+                  setPage(1);
+                }}
+              >
+                <Search size={20} className="ml-2 self-center text-[#7181a8]" />
+                <input
+                  className="min-w-0 flex-1 outline-none text-sm"
+                  aria-label="Tìm kiếm tài liệu"
+                  placeholder="Nhập từ khóa tìm kiếm…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <button className="ds-button-primary text-sm">Tìm kiếm</button>
+              </form>
+              {filters}
+            </>
+          ) : (
+            <section className="my-6">
+              <div className="ds-home-categories" role="group" aria-label="Danh mục tài liệu">
+                {categories.slice(0, 5).map((cat, index) => {
+                  const Icon = categoryIcons[index % 5];
+                  return (
+                    <Link
+                      to={`/documents?category=${cat.id}`}
+                      key={cat.id}
+                      className={`ds-home-category ${categoryStyles[index % 5]}`}
+                    >
+                      <Icon
+                        size={25}
+                      />
+                      <h3 className="text-sm font-semibold text-[#111633]">
+                        {cat.name}
+                      </h3>
+
+                    </Link>
+                  );
+                })}
+                <Link className="ds-home-category bg-slate-100 text-slate-700" to="/documents">
+                  <Grid2X2 size={25} />
+                  <span className="text-sm font-semibold">Tất cả</span>
+                </Link>
+              </div>
+              {categoryResource.loading && <p role="status">Đang tải danh mục…</p>}
+              {categoryResource.error && (
+                <ErrorState title="Chưa thể tải danh mục" error={categoryResource.error} onRetry={categoryResource.retry} />
+              )}
+              {!categoryResource.loading && !categoryResource.error && !categories.length && (
+                <p className="text-sm text-slate-500">
+                  Danh mục sẽ xuất hiện khi có dữ liệu.
+                </p>
+              )}
+            </section>
+          )}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">
+                {isCatalog
+                  ? debounced
+                    ? `Kết quả tìm kiếm cho “${debounced}”`
+                    : "Khám phá tài liệu"
+                  : "Tài liệu nổi bật"}
+              </h2>
+              {isCatalog && !loading && !error && (
+                <p className="mt-1 text-xs text-[#7181a8]">
+                  Tìm thấy {pagination.total.toLocaleString("vi-VN")} tài liệu phù
+                  hợp
+                </p>
+              )}
+            </div>
+            {isCatalog ? (
+              <div className="flex rounded-lg border border-blue-100 p-1">
+                <button
+                  className={`rounded p-2 ${!list ? "bg-blue-50 text-blue-600" : ""}`}
+                  aria-label="Dạng lưới"
+                  aria-pressed={!list}
+                  onClick={() => setList(false)}
+                >
+                  <Grid2X2 size={17} />
+                </button>
+                <button
+                  className={`rounded p-2 ${list ? "bg-blue-50 text-blue-600" : ""}`}
+                  aria-label="Dạng danh sách"
+                  aria-pressed={list}
+                  onClick={() => setList(true)}
+                >
+                  <List size={17} />
+                </button>
+              </div>
             ) : (
               <>
-                Khám phá, chia sẻ và học tập hiệu quả cùng{" "}
-                <span className="ds-hero-brand">DocShare</span>
+                <div className="ds-home-sorts" role="group" aria-label="Sắp xếp tài liệu nổi bật">
+                  {homeSorts.map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={sortBy === value} onClick={() => setSortBy(value)}>{label}</button>
+                  ))}
+                </div>
+                <MoreLink />
               </>
-            )
-          }
-          description={
-            isCatalog
-              ? "Khám phá tài liệu từ cộng đồng DocShare"
-              : "Tìm tài liệu học tập, trao đổi cùng nhóm và hỏi AI từ chính tài liệu của bạn."
-          }
-        >
-          {!isCatalog && (
-            <form className="ds-hero-search mt-5" onSubmit={(event) => {
-              event.preventDefault();
-              const keyword = heroSearch.trim();
-              navigate(keyword ? `/documents?search=${encodeURIComponent(keyword)}` : "/documents");
-            }}>
-              <Search size={20} aria-hidden="true" />
-              <input aria-label="Tìm tài liệu" placeholder="Tìm tài liệu…" value={heroSearch} onChange={(event) => setHeroSearch(event.target.value)} />
-              <button className="ds-button-primary">Tìm kiếm</button>
-            </form>
-          )}
-        </Hero>
-        {isCatalog ? (
-          <>
-            <form
-              className="relative -mt-3 mb-5 flex gap-2 rounded-xl border border-blue-100 bg-white p-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setDebounced(search);
-                setPage(1);
-              }}
-            >
-              <Search size={20} className="ml-2 self-center text-[#7181a8]" />
-              <input
-                className="min-w-0 flex-1 outline-none text-sm"
-                aria-label="Tìm kiếm tài liệu"
-                placeholder="Nhập từ khóa tìm kiếm…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <button className="ds-button-primary text-sm">Tìm kiếm</button>
-            </form>
-            {filters}
-          </>
-        ) : (
-          <section className="my-6">
-            <div className="ds-home-categories" role="group" aria-label="Danh mục tài liệu">
-              {categories.slice(0, 5).map((cat, index) => {
-                const Icon = categoryIcons[index % 5];
-                return (
-                  <Link
-                    to={`/documents?category=${cat.id}`}
-                    key={cat.id}
-                    className={`ds-home-category ${categoryStyles[index % 5]}`}
-                  >
-                    <Icon
-                      size={25}
-                    />
-                    <h3 className="text-sm font-semibold text-[#111633]">
-                      {cat.name}
-                    </h3>
-
-                  </Link>
-                );
-              })}
-              <Link className="ds-home-category bg-slate-100 text-slate-700" to="/documents">
-                <Grid2X2 size={25} />
-                <span className="text-sm font-semibold">Tất cả</span>
-              </Link>
-            </div>
-            {categoryResource.loading && <p role="status">Đang tải danh mục…</p>}
-            {categoryResource.error && (
-              <ErrorState title="Chưa thể tải danh mục" error={categoryResource.error} onRetry={categoryResource.retry} />
-            )}
-            {!categoryResource.loading && !categoryResource.error && !categories.length && (
-              <p className="text-sm text-slate-500">
-                Danh mục sẽ xuất hiện khi có dữ liệu.
-              </p>
-            )}
-          </section>
-        )}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold">
-              {isCatalog
-                ? debounced
-                  ? `Kết quả tìm kiếm cho “${debounced}”`
-                  : "Khám phá tài liệu"
-                : "Tài liệu nổi bật"}
-            </h2>
-            {isCatalog && !loading && !error && (
-              <p className="mt-1 text-xs text-[#7181a8]">
-                Tìm thấy {pagination.total.toLocaleString("vi-VN")} tài liệu phù
-                hợp
-              </p>
             )}
           </div>
-          {isCatalog ? (
-            <div className="flex rounded-lg border border-blue-100 p-1">
+          {error ? (
+            <Panel>
+              <p role="alert">{error}</p>
               <button
-                className={`rounded p-2 ${!list ? "bg-blue-50 text-blue-600" : ""}`}
-                aria-label="Dạng lưới"
-                aria-pressed={!list}
-                onClick={() => setList(false)}
+                className="ds-button-outline mt-3"
+                onClick={() => setRetry(retry + 1)}
               >
-                <Grid2X2 size={17} />
+                Thử lại
               </button>
-              <button
-                className={`rounded p-2 ${list ? "bg-blue-50 text-blue-600" : ""}`}
-                aria-label="Dạng danh sách"
-                aria-pressed={list}
-                onClick={() => setList(true)}
-              >
-                <List size={17} />
-              </button>
+            </Panel>
+          ) : loading ? (
+            <div
+              className={isCatalog ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "ds-home-documents"}
+              aria-label="Đang tải tài liệu"
+            >
+              {Array.from({ length: isCatalog ? 4 : 5 }, (_, index) => index).map((n) => (
+                <div
+                  key={n}
+                  className="h-64 animate-pulse rounded-xl bg-blue-50"
+                />
+              ))}
+            </div>
+          ) : documents.length ? (
+            <div
+              className={
+                list
+                  ? "grid gap-3"
+                  : isCatalog ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4" : "ds-home-documents"
+              }
+            >
+              {documents.map((doc, index) => (
+                <Motion.div key={doc.id} layout="position" className="ds-document-enter" style={{ "--ds-order": Math.min(index, 7) }}>
+                  <DocumentCard doc={doc} list={list} compact={!isCatalog} />
+                </Motion.div>
+              ))}
             </div>
           ) : (
-            <>
-              <div className="ds-home-sorts" role="group" aria-label="Sắp xếp tài liệu nổi bật">
-                {homeSorts.map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={sortBy === value} onClick={() => setSortBy(value)}>{label}</button>
-                ))}
-              </div>
-              <MoreLink />
-            </>
+            <Panel>
+              <p className="py-8 text-center text-sm text-[#7181a8]">
+                Không tìm thấy tài liệu phù hợp.
+              </p>
+            </Panel>
           )}
+          {isCatalog && pagination.totalPages > 1 && (
+            <nav
+              className="mt-5 flex items-center justify-center gap-4"
+              aria-label="Phân trang"
+            >
+              <button
+                className="ds-button-outline"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+                aria-label="Trang trước"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <span className="text-sm">
+                {page} / {pagination.totalPages}
+              </span>
+              <button
+                className="ds-button-outline"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage(page + 1)}
+                aria-label="Trang sau"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </nav>
+          )}
+          {!isCatalog && signedIn && <HomeGroups />}
         </div>
-        {error ? (
-          <Panel>
-            <p role="alert">{error}</p>
-            <button
-              className="ds-button-outline mt-3"
-              onClick={() => setRetry(retry + 1)}
-            >
-              Thử lại
-            </button>
-          </Panel>
-        ) : loading ? (
-          <div
-            className={isCatalog ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "ds-home-documents"}
-            aria-label="Đang tải tài liệu"
-          >
-            {Array.from({ length: isCatalog ? 4 : 5 }, (_, index) => index).map((n) => (
-              <div
-                key={n}
-                className="h-64 animate-pulse rounded-xl bg-blue-50"
-              />
-            ))}
-          </div>
-        ) : documents.length ? (
-          <div
-            className={
-              list
-                ? "grid gap-3"
-                : isCatalog ? "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4" : "ds-home-documents"
-            }
-          >
-            {documents.map((doc) => (
-              <DocumentCard
-                key={doc.id}
-                doc={doc}
-                list={list}
-                compact={!isCatalog}
-              />
-            ))}
-          </div>
-        ) : (
-          <Panel>
-            <p className="py-8 text-center text-sm text-[#7181a8]">
-              Không tìm thấy tài liệu phù hợp.
-            </p>
-          </Panel>
+        {!isCatalog && (
+          <aside className="space-y-3">
+            <QuickAI />
+            {signedIn && <HomeActivity />}
+            <VipPromo />
+          </aside>
         )}
-        {isCatalog && pagination.totalPages > 1 && (
-          <nav
-            className="mt-5 flex items-center justify-center gap-4"
-            aria-label="Phân trang"
-          >
-            <button
-              className="ds-button-outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-              aria-label="Trang trước"
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <span className="text-sm">
-              {page} / {pagination.totalPages}
-            </span>
-            <button
-              className="ds-button-outline"
-              disabled={page >= pagination.totalPages}
-              onClick={() => setPage(page + 1)}
-              aria-label="Trang sau"
-            >
-              <ChevronRight size={17} />
-            </button>
-          </nav>
-        )}
-        {!isCatalog && signedIn && <HomeGroups />}
       </div>
-      {!isCatalog && (
-        <aside className="space-y-3">
-          <QuickAI />
-          {signedIn && <HomeActivity />}
-          <VipPromo />
-        </aside>
-      )}
     </div>
   );
 }

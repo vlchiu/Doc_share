@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import TransferProgress from "../components/docshare/TransferProgress";
 import axiosClient from "../api/axiosClient";
 
 const DOC_TYPES = [
@@ -55,6 +56,7 @@ function Upload() {
   const [categoryId, setCategoryId] = useState("");
   const [docType, setDocType] = useState("Chung");
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [categoryError, setCategoryError] = useState(null);
   const [categoryLoading, setCategoryLoading] = useState(true);
@@ -146,6 +148,7 @@ function Upload() {
     if (categoryLoading || categoryError) return;
     if (!file) return toast.error("Vui lòng chọn file cần tải lên!");
     setLoading(true);
+    setProgress(null);
 
     const formData = new FormData();
     formData.append("visibility", visibility);
@@ -158,6 +161,9 @@ function Upload() {
     try {
       await axiosClient.post("/documents/upload", formData, {
         headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: ({ loaded, total }) => {
+          if (total > 0) setProgress(Math.min(100, Math.round(loaded / total * 100)));
+        },
       });
       toast.success("Tải lên thành công! Tài liệu đang chờ duyệt.");
       setTimeout(() => {
@@ -284,10 +290,11 @@ function Upload() {
         <div className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
           {/* Document Title */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+            <label htmlFor="upload-title" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
               Tiêu đề tài liệu <span className="text-rose-500">*</span>
             </label>
             <input
+              id="upload-title"
               type="text"
               required
               value={title}
@@ -307,10 +314,12 @@ function Upload() {
                 const Icon = t.icon;
                 const isSelected = docType === t.value;
                 return (
-                  <div
+                  <button
                     key={t.value}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setDocType(t.value)}
-                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                    className={`p-3.5 rounded-2xl border text-left cursor-pointer transition-all ${
                       isSelected
                         ? "border-indigo-600 bg-indigo-50/60 shadow-sm ring-1 ring-indigo-600"
                         : "border-slate-200/80 bg-white hover:bg-slate-50"
@@ -331,7 +340,7 @@ function Upload() {
                     <p className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">
                       {t.desc}
                     </p>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -385,6 +394,14 @@ function Upload() {
               chủ.
             </div>
           </div>
+
+          {loading && (
+            <TransferProgress
+              label="Tiến trình tải lên"
+              message={progress === 100 ? "Đã gửi tệp, máy chủ đang xử lý…" : "Đang gửi tệp…"}
+              percent={progress}
+            />
+          )}
 
           {/* Submit Button */}
           <Motion.button

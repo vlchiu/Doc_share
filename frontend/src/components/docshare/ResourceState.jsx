@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AlertCircle, FolderOpen, LoaderCircle, RotateCcw } from "lucide-react";
+import { AlertCircle, FolderOpen, RotateCcw } from "lucide-react";
 
 export function LoadingState({ label = "Đang tải dữ liệu…" }) {
   return (
@@ -9,10 +9,11 @@ export function LoadingState({ label = "Đang tải dữ liệu…" }) {
       aria-busy="true"
       className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-blue-100 bg-blue-50/30 p-6 text-center"
     >
-      <LoaderCircle
-        className="animate-spin text-blue-600 motion-reduce:animate-none"
-        size={28}
-      />
+      <div className="ds-resource-skeleton" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
       <p className="text-sm text-[#60709b]">{label}</p>
     </div>
   );

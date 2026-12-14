@@ -9,7 +9,7 @@ export default function Brand() {
       aria-label="DocShare — Trang chủ"
     >
       <span className="ds-brand-mark"><BookOpen size={23} aria-hidden="true" /></span>
-      <span>DocShare</span>
+      <span>DocShare <span className="ds-brand-ai">AI</span></span>
     </Link>
   );
 }

@@ -1,3 +1,4 @@
+import { LockKeyhole } from "lucide-react";
 import { useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -35,7 +36,7 @@ function ResetPassword() {
   return (
     <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: '#fff', borderRadius: '16px', padding: '48px 40px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', maxWidth: '420px', width: '100%' }}>
-        <h2 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 'bold', color: '#1a1a1a' }}>🔐 Đặt lại mật khẩu</h2>
+        <h2 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 'bold', color: '#1a1a1a' }}><LockKeyhole size={21} className="ds-inline-icon" aria-hidden="true" /> Đặt lại mật khẩu</h2>
         <p style={{ margin: '0 0 28px', color: '#64748b', fontSize: '14px' }}>Nhập mật khẩu mới cho tài khoản của bạn.</p>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {[

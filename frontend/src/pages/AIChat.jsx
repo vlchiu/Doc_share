@@ -1,20 +1,23 @@
 import useRemoteData from "../hooks/useRemoteData";
 import { LoadingState, ErrorState } from "../components/docshare/ResourceState";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
+import { useSearchParams, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Bot,
   Plus,
   Send,
   Sparkles,
   FileText,
+  Eye,
   MessageCircle,
   Copy,
   BookOpen,
   Languages,
   X,
 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import ChatAnswer from "../components/docshare/ChatAnswer";
+import SecureDocumentPreview from "../components/SecureDocumentPreview";
+import { canPreviewDocument } from "../utils/previewable";
 import axiosClient from "../api/axiosClient";
 import { Panel } from "../components/docshare/Primitives";
 const actions = [
@@ -29,9 +32,11 @@ const actions = [
 ];
 export default function AIChat({ user }) {
   const [params] = useSearchParams();
-  return <ChatSession key={params.toString()} user={user} />;
+  const { state } = useLocation();
+  const sessionKey = state?.sessionKey ?? params.toString();
+  return <ChatSession key={sessionKey} sessionKey={sessionKey} user={user} />;
 }
-function ChatSession({ user }) {
+function ChatSession({ user, sessionKey }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const conversationId = params.get("conversation");
@@ -42,6 +47,8 @@ function ChatSession({ user }) {
   const [search, setSearch] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [revealId, setRevealId] = useState(null);
   const [outgoing, setOutgoing] = useState(null);
   const {
     data: historyPage,
@@ -170,20 +177,22 @@ function ChatSession({ user }) {
     }
   }
   function acceptResult(savedMessages) {
+    const answerId = savedMessages.find((message) => message.role === "assistant")?.id;
+    setRevealId(answerId);
     pending.current = null;
     setOutgoing(null);
     setInput("");
     setError("");
-    if (!conversationId)
-      navigate(`/ai-chat?conversation=${createdId.current}`, { replace: true });
-    else {
-      setMessages((previous) => [
-        ...previous,
-        ...savedMessages.filter(
-          (message) => !previous.some((row) => row.id === message.id),
-        ),
-      ]);
-      refreshHistory();
+    setMessages((previous) => [
+      ...previous,
+      ...savedMessages.filter(
+        (message) => !previous.some((row) => row.id === message.id),
+      ),
+    ]);
+    refreshHistory();
+    if (!conversationId) {
+      setSavedDocumentId(documentId);
+      navigate(`/ai-chat?conversation=${createdId.current}`, { replace: true, state: { sessionKey } });
     }
   }
   async function send(event) {
@@ -250,8 +259,11 @@ function ChatSession({ user }) {
       if (!controller.signal.aborted) setLoading(false);
     }
   }
+  const supportsPreview = document && canPreviewDocument(document.file_type);
+  const showingPreview = previewOpen && supportsPreview;
+
   return (
-    <div className="ds-chat">
+    <div className={`ds-chat ${showingPreview ? "ds-chat-with-preview" : ""}`}>
       <aside className="ds-chat-history">
         <button
           type="button"
@@ -374,6 +386,17 @@ function ChatSession({ user }) {
               <X size={14} />
             </Link>
           )}
+          {supportsPreview && (
+            <button
+              type="button"
+              className="ds-button-outline text-xs"
+              aria-expanded={!!showingPreview}
+              aria-controls={showingPreview ? "ai-document-preview" : undefined}
+              onClick={() => setPreviewOpen((value) => !value)}
+            >
+              <Eye size={16} /> {showingPreview ? "Ẩn bản xem trước" : "Mở bản xem trước"}
+            </button>
+          )}
         </header>
         {conversationId && (
           <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
@@ -461,7 +484,7 @@ function ChatSession({ user }) {
                 className={`min-w-0 max-w-[86%] rounded-2xl p-4 text-sm leading-relaxed ${message.role === "user" ? "bg-blue-100/70" : "border border-blue-100 bg-white"}`}
               >
                 <div className="ds-markdown">
-                  <ReactMarkdown>{message.content}</ReactMarkdown>
+                  <ChatAnswer key={message.id} content={message.content} reveal={message.role === "assistant" && revealId != null && revealId === message.id} />
                 </div>
                 {message.role === "assistant" && (
                   <button
@@ -529,7 +552,16 @@ function ChatSession({ user }) {
           </button>
         </form>
       </section>
-      <aside className="space-y-3">
+      {showingPreview && (
+        <aside id="ai-document-preview" className="ds-chat-preview space-y-3" aria-label="Bản xem trước tài liệu">
+          <Panel title={document.title}>
+            <div className="ds-preview-surface">
+              <SecureDocumentPreview documentId={document.id} fileType={document.file_type} title={document.title} />
+            </div>
+          </Panel>
+        </aside>
+      )}
+      <aside className="ds-chat-tools space-y-3">
         <button
           type="button"
           className="ds-mobile-disclosure ds-button-outline w-full"

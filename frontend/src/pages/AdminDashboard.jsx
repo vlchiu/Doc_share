@@ -1,3 +1,4 @@
+import { Bot, Check, Clock, FileText, Flag, Folder, MessageCircle, Trash2, Trophy, Users, X } from "lucide-react";
 import useLatestRequest from "../hooks/useLatestRequest";
 import Modal from "../components/docshare/Modal";
 import { ErrorState } from "../components/docshare/ResourceState";
@@ -201,7 +202,7 @@ function AdminDashboard() {
   };
 
   const handleDeleteDoc = async (docId) => {
-    if (!window.confirm("⚠️ Xóa vĩnh viễn tài liệu này? Không thể khôi phục!"))
+    if (!window.confirm("Xóa vĩnh viễn tài liệu này? Không thể khôi phục!"))
       return;
     try {
       await axiosClient.delete(`/documents/${docId}/permanent`);
@@ -368,7 +369,7 @@ function AdminDashboard() {
   };
 
   const handlePermanentDeleteTrash = async (docId) => {
-    if (!window.confirm("⚠️ Xóa vĩnh viễn? Không thể khôi phục!")) return;
+    if (!window.confirm("Xóa vĩnh viễn? Không thể khôi phục!")) return;
     try {
       await axiosClient.delete(`/documents/${docId}/permanent`);
       setTrashDocs(trashDocs.filter((d) => d.id !== docId));
@@ -443,25 +444,25 @@ function AdminDashboard() {
               {
                 label: "Tổng người dùng",
                 value: stats.totalUsers,
-                icon: "👥",
+                icon: Users,
                 color: "#dbeafe",
               },
               {
                 label: "Tài liệu đã duyệt",
                 value: stats.totalDocs,
-                icon: "📄",
+                icon: FileText,
                 color: "#dcfce7",
               },
               {
                 label: "Chờ duyệt",
                 value: stats.pendingDocs,
-                icon: "⏳",
+                icon: Clock,
                 color: "#fef9c3",
               },
               {
                 label: "Bình luận",
                 value: stats.totalComments,
-                icon: "💬",
+                icon: MessageCircle,
                 color: "#f3e8ff",
               },
             ].map((s) => (
@@ -474,7 +475,7 @@ function AdminDashboard() {
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: "28px" }}>{s.icon}</div>
+                <div style={{ fontSize: "28px" }}><s.icon className="ds-inline-icon" aria-hidden="true" /></div>
                 <div
                   style={{
                     fontSize: "26px",
@@ -577,38 +578,38 @@ function AdminDashboard() {
           style={tabStyle(tab === "pending")}
           onClick={() => setTab("pending")}
         >
-          ⏳ Chờ duyệt ({pendingDocs.length})
+          <Clock size={16} className="ds-inline-icon" aria-hidden="true" /> Chờ duyệt ({pendingDocs.length})
         </button>
         <button
           style={tabStyle(tab === "users")}
           onClick={() => setTab("users")}
         >
-          👥 Quản lý User {stats?.totalUsers ? `(${stats.totalUsers})` : ""}
+          <Users size={16} className="ds-inline-icon" aria-hidden="true" /> Quản lý User {stats?.totalUsers ? `(${stats.totalUsers})` : ""}
         </button>
         <button
           style={tabStyle(tab === "categories")}
           onClick={() => setTab("categories")}
         >
-          📁 Danh mục ({categories.length})
+          <Folder size={16} className="ds-inline-icon" aria-hidden="true" /> Danh mục ({categories.length})
         </button>
         <button
           style={tabStyle(tab === "reports")}
           onClick={() => setTab("reports")}
         >
-          🚨 Báo cáo {reports.length > 0 && `(${reports.length})`}
+          <Flag size={16} className="ds-inline-icon" aria-hidden="true" /> Báo cáo {reports.length > 0 && `(${reports.length})`}
         </button>
         <button style={tabStyle(tab === "ai")} onClick={() => setTab("ai")}>
-          🤖 AI Kiểm duyệt
+          <Bot size={16} className="ds-inline-icon" aria-hidden="true" /> AI Kiểm duyệt
         </button>
         <button
           style={tabStyle(tab === "trash")}
           onClick={() => setTab("trash")}
         >
-          🗑️ Thùng rác {trashDocs.length > 0 && `(${trashDocs.length})`}
+          <Trash2 size={16} className="ds-inline-icon" aria-hidden="true" /> Thùng rác {trashDocs.length > 0 && `(${trashDocs.length})`}
         </button>
         {stats?.topDocs?.length > 0 && (
           <button style={tabStyle(tab === "top")} onClick={() => setTab("top")}>
-            🏆 Top tài liệu
+            <Trophy size={16} className="ds-inline-icon" aria-hidden="true" /> Top tài liệu
           </button>
         )}
       </div>
@@ -637,7 +638,7 @@ function AdminDashboard() {
                     padding: "30px 0",
                   }}
                 >
-                  🎉 Không có tài liệu nào đang chờ duyệt!
+                  Không có tài liệu nào đang chờ duyệt!
                 </p>
               ) : (
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -646,7 +647,7 @@ function AdminDashboard() {
                       <th style={thStyle}>Tên tài liệu</th>
                       <th style={thStyle}>Người đăng</th>
                       <th style={thStyle}>Ngày tải lên</th>
-                      <th style={thStyle}>🤖 AI Kiểm duyệt</th>
+                      <th style={thStyle}><Bot size={16} className="ds-inline-icon" aria-hidden="true" /> AI Kiểm duyệt</th>
                       <th style={{ ...thStyle, textAlign: "center" }}>
                         Hành động
                       </th>
@@ -675,12 +676,12 @@ function AdminDashboard() {
                           : aiResult?.verdict === "REJECT"
                             ? "#fee2e2"
                             : "#fef9c3";
-                      const aiIcon =
+                      const VerdictIcon =
                         aiResult?.verdict === "APPROVE"
-                          ? "🤖✅"
+                          ? Check
                           : aiResult?.verdict === "REJECT"
-                            ? "🤖❌"
-                            : "🤖⏳";
+                            ? X
+                            : Clock;
 
                       return (
                         <tr key={doc.id}>
@@ -718,7 +719,7 @@ function AdminDashboard() {
                                     color: aiColor,
                                   }}
                                 >
-                                  {aiIcon} {aiResult.verdict}
+                                  <VerdictIcon size={14} className="ds-inline-icon" aria-hidden="true" /> {aiResult.verdict}
                                 </span>
                                 {aiResult.reason && (
                                   <p
@@ -749,7 +750,7 @@ function AdminDashboard() {
                               <span
                                 style={{ fontSize: "11px", color: "#94a3b8" }}
                               >
-                                ⏳ Đang phân tích...
+                                Đang phân tích...
                               </span>
                             )}
                           </td>
@@ -774,7 +775,7 @@ function AdminDashboard() {
                                   fontSize: "12px",
                                 }}
                               >
-                                ✅ Duyệt
+                                Duyệt
                               </button>
                               <button
                                 onClick={() => handleReject(doc.id)}
@@ -789,7 +790,7 @@ function AdminDashboard() {
                                   fontSize: "12px",
                                 }}
                               >
-                                ❌ Từ chối
+                                Từ chối
                               </button>
                               <button
                                 onClick={() => handleDeleteDoc(doc.id)}
@@ -804,7 +805,7 @@ function AdminDashboard() {
                                   fontSize: "12px",
                                 }}
                               >
-                                🗑️ Xóa
+                                Xóa
                               </button>
                             </div>
                           </td>
@@ -828,7 +829,7 @@ function AdminDashboard() {
                 >
                   <input
                     type="text"
-                    placeholder="🔍 Tìm theo tên hoặc email..."
+                    placeholder="Tìm theo tên hoặc email..."
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     onKeyDown={(e) => {
@@ -973,7 +974,7 @@ function AdminDashboard() {
                                 fontSize: "11px",
                               }}
                             >
-                              {u.is_active ? "🔒 Khóa" : "🔓 Mở"}
+                              {u.is_active ? "Khóa" : "Mở"}
                             </button>
                             <button
                               onClick={() => handleChangeRole(u.id, u.role)}
@@ -988,7 +989,7 @@ function AdminDashboard() {
                                 fontSize: "11px",
                               }}
                             >
-                              👑 Role
+                              Role
                             </button>
                             {u.role !== "ADMIN" && (
                               <button
@@ -1008,7 +1009,7 @@ function AdminDashboard() {
                               >
                                 {deletingUser === u.id
                                   ? "Đang xóa…"
-                                  : "🗑️ Xóa tài khoản"}
+                                  : "Xóa tài khoản"}
                               </button>
                             )}
                             <button
@@ -1024,7 +1025,7 @@ function AdminDashboard() {
                                 fontSize: "11px",
                               }}
                             >
-                              🔑 Reset pass
+                              Reset pass
                             </button>
                           </div>
                         </td>
@@ -1290,7 +1291,7 @@ function AdminDashboard() {
                                     fontSize: "12px",
                                   }}
                                 >
-                                  ✏️ Sửa
+                                  Sửa
                                 </button>
                                 <button
                                   onClick={() => handleDeleteCategory(cat.id)}
@@ -1305,7 +1306,7 @@ function AdminDashboard() {
                                     fontSize: "12px",
                                   }}
                                 >
-                                  🗑️ Xóa
+                                  Xóa
                                 </button>
                               </>
                             )}
@@ -1329,7 +1330,7 @@ function AdminDashboard() {
                     padding: "30px 0",
                   }}
                 >
-                  🎉 Không có báo cáo nào đang chờ xử lý!
+                  Không có báo cáo nào đang chờ xử lý!
                 </p>
               ) : (
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -1384,7 +1385,7 @@ function AdminDashboard() {
                               fontSize: "12px",
                             }}
                           >
-                            ⚙️ Xử lý
+                            Xử lý
                           </button>
                         </td>
                       </tr>
@@ -1411,28 +1412,28 @@ function AdminDashboard() {
                       {
                         label: "Tổng đã phân tích",
                         value: aiSummary.total,
-                        icon: "🤖",
+                        icon: Bot,
                         bg: "#ede9fe",
                         color: "#6d28d9",
                       },
                       {
                         label: "Tự động duyệt",
                         value: aiSummary.approved,
-                        icon: "✅",
+                        icon: Check,
                         bg: "#dcfce7",
                         color: "#16a34a",
                       },
                       {
                         label: "Tự động từ chối",
                         value: aiSummary.rejected,
-                        icon: "❌",
+                        icon: X,
                         bg: "#fee2e2",
                         color: "#b91c1c",
                       },
                       {
                         label: "Chờ admin xét",
                         value: aiSummary.pending,
-                        icon: "⏳",
+                        icon: Clock,
                         bg: "#fef9c3",
                         color: "#d97706",
                       },
@@ -1447,7 +1448,7 @@ function AdminDashboard() {
                           border: `1px solid ${s.bg}`,
                         }}
                       >
-                        <div style={{ fontSize: "22px" }}>{s.icon}</div>
+                        <div style={{ fontSize: "22px" }}><s.icon className="ds-inline-icon" aria-hidden="true" /></div>
                         <div
                           style={{
                             fontSize: "22px",
@@ -1493,9 +1494,9 @@ function AdminDashboard() {
                   </span>
                   {[
                     { value: "", label: "Tất cả" },
-                    { value: "APPROVE", label: "✅ Đã tự động duyệt" },
-                    { value: "REJECT", label: "❌ Đã tự động từ chối" },
-                    { value: "PENDING", label: "⏳ Chờ admin" },
+                    { value: "APPROVE", label: "Đã tự động duyệt" },
+                    { value: "REJECT", label: "Đã tự động từ chối" },
+                    { value: "PENDING", label: "Chờ admin" },
                   ].map((f) => (
                     <button
                       key={f.value}
@@ -1541,7 +1542,7 @@ function AdminDashboard() {
                       color: "#94a3b8",
                     }}
                   >
-                    ⏳ Đang tải...
+                    Đang tải...
                   </div>
                 ) : aiModerated.length === 0 ? (
                   <p
@@ -1568,7 +1569,7 @@ function AdminDashboard() {
                           <th style={thStyle}>Người đăng</th>
                           <th style={thStyle}>Danh mục</th>
                           <th style={thStyle}>Ngày đăng</th>
-                          <th style={thStyle}>🤖 Kết quả AI</th>
+                          <th style={thStyle}>Kết quả AI</th>
                           <th style={thStyle}>Lý do AI</th>
                           <th style={thStyle}>Trạng thái TL</th>
                         </tr>
@@ -1588,12 +1589,12 @@ function AdminDashboard() {
                               : ai?.verdict === "REJECT"
                                 ? "#fee2e2"
                                 : "#fef9c3";
-                          const verdictIcon =
+                          const ResultIcon =
                             ai?.verdict === "APPROVE"
-                              ? "✅"
+                              ? Check
                               : ai?.verdict === "REJECT"
-                                ? "❌"
-                                : "⏳";
+                                ? X
+                                : Clock;
                           const verdictLabel =
                             ai?.verdict === "APPROVE"
                               ? "Tự động duyệt"
@@ -1725,7 +1726,7 @@ function AdminDashboard() {
                                     color: verdictColor,
                                   }}
                                 >
-                                  {verdictIcon} {verdictLabel}
+                                  <ResultIcon size={14} className="ds-inline-icon" aria-hidden="true" /> {verdictLabel}
                                 </span>
                                 {conf != null && (
                                   <div style={{ marginTop: "5px" }}>
@@ -1773,7 +1774,7 @@ function AdminDashboard() {
                                       fontFamily: "monospace",
                                     }}
                                   >
-                                    🔬 {ai.model}
+                                    {ai.model}
                                   </div>
                                 )}
                               </td>
@@ -1915,7 +1916,7 @@ function AdminDashboard() {
                     padding: "30px 0",
                   }}
                 >
-                  🎉 Thùng rác trống!
+                  Thùng rác trống!
                 </p>
               ) : (
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -1972,7 +1973,7 @@ function AdminDashboard() {
                                 fontSize: "12px",
                               }}
                             >
-                              ♻️ Khôi phục
+                              Khôi phục
                             </button>
                             <button
                               onClick={() => handlePermanentDeleteTrash(doc.id)}
@@ -1987,7 +1988,7 @@ function AdminDashboard() {
                                 fontSize: "12px",
                               }}
                             >
-                              🗑️ Xóa vĩnh viễn
+                              Xóa vĩnh viễn
                             </button>
                           </div>
                         </td>
@@ -2030,10 +2031,10 @@ function AdminDashboard() {
                           fontWeight: "bold",
                         }}
                       >
-                        ⬇️ {doc.download_count}
+                        {doc.download_count}
                       </td>
                       <td style={{ ...tdStyle, color: "#64748b" }}>
-                        👁️ {doc.view_count}
+                        {doc.view_count}
                       </td>
                     </tr>
                   ))}
@@ -2075,14 +2076,14 @@ function AdminDashboard() {
               {[
                 {
                   value: "WARN",
-                  label: "⚠️ Cảnh báo",
+                  label: "Cảnh báo",
                   desc: "Gửi thông báo cảnh báo đến chủ tài liệu",
                   color: "#fef9c3",
                   border: "#fde047",
                 },
                 {
                   value: "REMOVE",
-                  label: "🚫 Gỡ tài liệu",
+                  label: "Gỡ tài liệu",
                   desc: "Chuyển tài liệu vào thùng rác và thông báo chủ tài liệu",
                   color: "#fee2e2",
                   border: "#fca5a5",

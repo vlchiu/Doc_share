@@ -6,7 +6,7 @@ import { Panel } from "../components/docshare/Primitives";
 import { DocumentRow } from "../components/docshare/DocumentCard";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion as Motion, AnimatePresence } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import toast from "react-hot-toast";
 import {
   Eye,
@@ -17,7 +17,6 @@ import {
   Flag,
   Trash2,
   ChevronRight,
-  X,
   ExternalLink,
   Calendar,
   User,
@@ -28,6 +27,7 @@ import {
   ArrowLeft,
   Check,
   Layers,
+  Info,
   Send,
   HelpCircle,
   TrendingUp,
@@ -39,6 +39,9 @@ import Spinner from "../components/Spinner";
 import { getFileLabel } from "../utils/fileHelper";
 import StarRating from "../components/StarRating";
 import ChatBox from "../components/ChatBox";
+import TransferProgress from "../components/docshare/TransferProgress";
+import Modal from "../components/docshare/Modal";
+import { canPreviewDocument } from "../utils/previewable";
 import SecureDocumentPreview from "../components/SecureDocumentPreview";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -73,17 +76,12 @@ function DocumentDetail() {
     userScore: null,
   });
   const [related, setRelated] = useState([]);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(null);
   const [showPreview, setShowPreview] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const isAuthenticated = !!localStorage.getItem("token");
-  const PREVIEWABLE = [
-    "application/pdf",
-    "image/jpeg",
-    "image/png",
-    "image/gif",
-    "image/webp",
-    "text/plain",
-  ];
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,7 +168,7 @@ function DocumentDetail() {
       toast(
         'Định dạng này không hỗ trợ xem trực tuyến. Vui lòng bấm "Tải về máy"!',
         {
-          icon: "ℹ️",
+          icon: <Info size={18} aria-hidden="true" />,
         },
       );
     } catch {
@@ -183,12 +181,17 @@ function DocumentDetail() {
       toast.error("Vui lòng đăng nhập để tải xuống!");
       return;
     }
+    setDownloading(true);
+    setDownloadProgress(null);
     try {
       const response = await axiosClient.post(
         `/documents/${id}/download`,
         {},
         {
           responseType: "blob",
+          onDownloadProgress: ({ loaded, total }) => {
+            if (total > 0) setDownloadProgress(Math.min(100, Math.round(loaded / total * 100)));
+          },
           headers: { "X-Delivery-ID": crypto.randomUUID() },
         },
       );
@@ -222,6 +225,8 @@ function DocumentDetail() {
       } else {
         toast.error("Lỗi khi tải file!");
       }
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -441,16 +446,17 @@ function DocumentDetail() {
                     to={`/ai-chat?document=${id}`}
                     className="ds-button-outline text-xs"
                   >
-                    ✦ Hỏi AI về tài liệu này
+                    <Sparkles size={16} /> Hỏi AI về tài liệu này
                   </Link>
                   <ActionBtn
                     onClick={handleDownload}
-                    className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-indigo-500/20"
+                    disabled={downloading}
+                    className="ds-button-primary w-full sm:w-auto"
                   >
-                    <Download className="w-4 h-4" /> Tải về máy
+                    <Download className="w-4 h-4" /> {downloading ? "Đang tải xuống…" : "Tải về máy"}
                   </ActionBtn>
 
-                  {PREVIEWABLE.includes(doc.file_type) ? (
+                  {canPreviewDocument(doc.file_type) ? (
                     <ActionBtn
                       onClick={() => {
                         if (!isAuthenticated) {
@@ -522,52 +528,32 @@ function DocumentDetail() {
                     </ActionBtn>
                   )}
                 </div>
+                {downloading && <TransferProgress label="Tiến trình tải xuống" message="Đang nhận tệp…" percent={downloadProgress} />}
               </div>
 
               {/* ── LIVE PREVIEW CANVAS ── */}
-              {!showPreview && (
-                <div className="flex min-h-80 flex-col items-center justify-center bg-[#f1f5fc] p-8 text-center">
-                  <FileText className="mb-5 text-blue-400" size={64} />
-                  <h2 className="max-w-md text-xl font-bold">{doc.title}</h2>
-                  <p className="mt-3 text-sm text-[#7181a8]">
-                    Chọn xem trực tuyến để mở nội dung tài liệu.
-                  </p>
-                  <p className="mt-2 text-xs text-[#7181a8]">
-                    Quyền truy cập và lượt tải áp dụng theo tài khoản của bạn.
-                  </p>
-                </div>
-              )}
-              <AnimatePresence>
-                {showPreview && PREVIEWABLE.includes(doc.file_type) && (
-                  <Motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="border-b border-slate-200 bg-slate-900 p-4 sm:p-6"
-                  >
-                    <div className="flex items-center justify-between text-white text-xs mb-3">
-                      <span className="font-bold flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-indigo-400" /> Bản xem
-                        trước trực tuyến
-                      </span>
-                      <button
-                        onClick={() => setShowPreview(false)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-white bg-transparent border-0 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
+              <div className="ds-detail-placeholder flex min-h-56 flex-col items-center justify-center p-8 text-center">
+                <FileText className="mb-4" size={42} />
+                <p className="text-sm">Mở bản xem trước để đọc nội dung tài liệu.</p>
+              </div>
+              {showPreview && canPreviewDocument(doc.file_type) && (
+                <Modal title="Xem trước tài liệu" onClose={() => setShowPreview(false)} variant="preview">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="min-w-0 break-words text-sm font-semibold">{doc.title}</p>
+                    <Link className="ds-button-outline text-sm" to={`/ai-chat?document=${id}`}>
+                      <Sparkles size={16} /> Hỏi AI về tài liệu
+                    </Link>
+                  </div>
+                  <div className="ds-preview-surface">
                     <SecureDocumentPreview
                       key={`${id}:${doc.content_version}`}
                       documentId={doc.id}
                       fileType={doc.file_type}
                       title={doc.title}
                     />
-                  </Motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
+                </Modal>
+              )}
 
               {/* ── COMMENTS & DISCUSSION STUDIO ── */}
               <div className="p-6 sm:p-8">

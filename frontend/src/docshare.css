@@ -17,7 +17,7 @@
       #eaf3ff 100%
     );
     color: #121737;
-    font-family: "Geist Variable", Arial, sans-serif;
+    font-family: "Inter Variable", Arial, sans-serif;
     min-width: 320px;
   }
   button,
@@ -759,7 +759,7 @@
 
 /* DocShare Academic Workspace — shared visual refresh */
 :root { --ds-ink:#172b4d; --ds-muted:#52647b; --ds-primary:#2563eb; --ds-ai:#0f766e; --ds-surface:#fff; --ds-bg:#f5f7fb; --ds-line:#dce4ef; }
-body { background:var(--ds-bg); color:var(--ds-ink); font-family:"Geist Variable", Arial, sans-serif; }
+body { background:var(--ds-bg); color:var(--ds-ink); font-family:"Inter Variable", Arial, sans-serif; }
 .ds-shell { width:100%; max-width:none; margin:0; min-height:100dvh; border:0; border-radius:0; box-shadow:none; background:var(--ds-bg); }
 .ds-header { height:72px; padding:0 28px; grid-template-columns:220px minmax(0,1fr) auto; border-color:var(--ds-line); }
 .ds-header-search { max-width:650px; border:1px solid var(--ds-line); border-radius:10px; background:#f5f7fb; }

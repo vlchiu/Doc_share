@@ -1,13 +1,13 @@
 import { ErrorState, LoadingState } from "./docshare/ResourceState";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { Bell, CheckCheck, Clock, ExternalLink } from "lucide-react";
 import axiosClient from "../api/axiosClient";
 import toast from "react-hot-toast";
 import { createSequentialPoller } from "../utils/sequentialPoller";
 
-function NotificationBell() {
+function NotificationBell({ fullPage = false }) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -96,7 +96,7 @@ function NotificationBell() {
       ref={ref}
       className="relative"
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (!fullPage && e.key === "Escape") {
           setOpen(false);
           ref.current?.querySelector("button")?.focus();
         }
@@ -107,7 +107,7 @@ function NotificationBell() {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <Motion.button
+      {!fullPage && <Motion.button
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={handleOpen}
@@ -119,21 +119,23 @@ function NotificationBell() {
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white animate-pulse">
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
-      </Motion.button>
+      </Motion.button>}
 
       <AnimatePresence>
-        {open && (
+        {(open || fullPage) && (
           <Motion.div
             id="notification-list"
             initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="fixed left-4 right-4 top-20 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl z-50 overflow-hidden"
+            className={fullPage
+              ? "mx-auto max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white"
+              : "fixed left-4 right-4 top-20 w-auto sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xl backdrop-blur-xl z-50 overflow-hidden"}
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-100 bg-slate-50/60">
@@ -141,9 +143,9 @@ function NotificationBell() {
                 <div className="p-1 rounded-lg bg-indigo-50 text-indigo-600">
                   <Bell className="w-4 h-4" />
                 </div>
-                <span className="font-bold text-sm text-slate-800">
-                  Thông báo
-                </span>
+                {fullPage
+                  ? <h1 className="text-xl font-bold">Thông báo</h1>
+                  : <span className="font-bold text-sm text-slate-800">Thông báo</span>}
               </div>
               {unread > 0 && !loading && !error && (
                 <button className="text-xs font-semibold text-blue-600" disabled={marking} onClick={markAllRead}>
@@ -158,7 +160,7 @@ function NotificationBell() {
             </div>
 
             {/* Notification List */}
-            <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100/80">
+            <div className={`divide-y divide-slate-100/80 ${fullPage ? "" : "max-h-[360px] overflow-y-auto"}`}>
               {error ? (
                 <ErrorState error={error} onRetry={fetchNotifications} />
               ) : loading ? (
@@ -217,6 +219,11 @@ function NotificationBell() {
                 ))
               )}
             </div>
+            {!fullPage && (
+              <Link className="block border-t border-slate-100 px-4 py-3 text-center text-sm font-semibold text-emerald-800" to="/notifications" onClick={() => setOpen(false)}>
+                Xem tất cả thông báo
+              </Link>
+            )}
           </Motion.div>
         )}
       </AnimatePresence>

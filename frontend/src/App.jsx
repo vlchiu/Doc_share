@@ -39,6 +39,7 @@ const Groups = lazy(() => import("./pages/Groups"));
 const GroupDetail = lazy(() => import("./pages/GroupDetail"));
 const Collections = lazy(() => import("./pages/Collections"));
 const CollectionDetail = lazy(() => import("./pages/CollectionDetail"));
+import NotificationBell from "./components/NotificationBell";
 const AIChat = lazy(() => import("./pages/AIChat"));
 
 function AppLayout({ user, refreshUser }) {
@@ -48,6 +49,7 @@ function AppLayout({ user, refreshUser }) {
     <RouteBoundary key={location.pathname}>
       <Suspense fallback={<LoadingState label="Đang mở trang…" />}>
         <Routes>
+          <Route path="/notifications" element={<ProtectedRoute user={user}><NotificationBell fullPage /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute user={user}><Messages key={user?.id} /></ProtectedRoute>} />
           <Route path="/groups" element={<ProtectedRoute user={user}><Groups /></ProtectedRoute>} />
           <Route path="/groups/:id" element={<ProtectedRoute user={user}><GroupDetail /></ProtectedRoute>} />
@@ -75,7 +77,7 @@ function AppLayout({ user, refreshUser }) {
             path="/ai-chat"
             element={
               <ProtectedRoute user={user}>
-                <AIChat key={location.search} user={user} />
+                <AIChat user={user} />
               </ProtectedRoute>
             }
           />

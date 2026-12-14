@@ -7,24 +7,24 @@ export default function AuthLayout({ register = false, children }) {
       <section className="ds-auth-showcase">
         <Brand />
         <div className="relative z-10 mt-12 max-w-lg">
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#080c2e] xl:text-[46px]">
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[var(--ds-ink)] xl:text-[46px]">
             {register ? (
               <>
                 Lưu trữ, tìm kiếm
                 <br />
                 và khai thác tài liệu
                 <br />
-                <span className="text-blue-600">thông minh hơn</span>
+                <span className="text-emerald-800">thông minh hơn</span>
               </>
             ) : (
               <>
                 Chia sẻ tri thức,
                 <br />
-                <span className="text-blue-600">kiến tạo tương lai</span>
+                <span className="text-emerald-800">kiến tạo tương lai</span>
               </>
             )}
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-[#64769f]">
+          <p className="mt-5 max-w-md text-base leading-relaxed text-[var(--ds-muted)]">
             {register
               ? "Tham gia DocShare để trải nghiệm không gian lưu trữ an toàn, tìm kiếm nhanh chóng và được hỗ trợ bởi AI."
               : "Lưu trữ, quản lý và chia sẻ tài liệu thông minh cùng AI. Làm việc hiệu quả hơn, mọi lúc mọi nơi."}
@@ -32,18 +32,13 @@ export default function AuthLayout({ register = false, children }) {
           <FeatureList />
         </div>
         <img className="ds-auth-art" src="/illustrations/study.svg" alt="" />
-        <p className="ds-auth-tagline">
-          Tri thức
-          <br />
-          kết nối mọi người
-        </p>
       </section>
       <section className="ds-auth-form">
         <Brand />
         {children}
         <nav
           aria-label="Thông tin sử dụng"
-          className="mt-6 flex flex-wrap justify-center gap-4 border-t border-blue-100 pt-4 text-xs text-[#60709b]"
+          className="mt-6 flex flex-wrap justify-center gap-4 border-t border-[var(--ds-line)] pt-4 text-xs text-[#60709b]"
         >
           <Link to="/help">Hướng dẫn</Link>
           <Link to="/terms">Điều khoản</Link>
@@ -57,9 +52,9 @@ export function GoogleButton({ register = false }) {
   return (
     <>
       <div className="my-6 flex items-center gap-4 text-xs text-[#8795b6]">
-        <span className="h-px flex-1 bg-blue-100" />
+        <span className="h-px flex-1 bg-[#dae7de]" />
         Hoặc tiếp tục với
-        <span className="h-px flex-1 bg-blue-100" />
+        <span className="h-px flex-1 bg-[#dae7de]" />
       </div>
       <a
         className="ds-button-outline w-full !py-3.5 text-sm font-semibold !text-[#101535]"

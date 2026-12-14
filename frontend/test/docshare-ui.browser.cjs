@@ -42,7 +42,7 @@ const fs = require("node:fs");
     title,
     description:
       "Khám phá kiến thức, phương pháp và ứng dụng thực tế qua tài liệu từ cộng đồng DocShare.",
-    file_type: "application/pdf",
+    file_type: index === 1 ? "text/plain" : "application/pdf",
     category: categories[index % 5],
     category_id: (index % 5) + 1,
     status: "APPROVED",
@@ -57,6 +57,8 @@ const fs = require("node:fs");
     content_version: 1,
   }));
   const requests = [];
+  let completeUpload;
+  const uploadPending = new Promise((resolve) => { completeUpload = resolve; });
   await page.addInitScript(() =>
     localStorage.setItem("token", "ui-test-token"),
   );
@@ -82,6 +84,11 @@ const fs = require("node:fs");
         pagination: { total: 8, totalPages: 1 },
       };
     else if (path === "/documents/mine") data = docs;
+    else if (path === "/documents/upload") {
+      await uploadPending;
+      return route.fulfill({ status: 201, json: { id: 9 } });
+    }
+    else if (path === "/collections" || path === "/documents/saved") data = [];
     else if (path === "/documents/pending") data = docs.slice(0, 3);
     else if (path === "/documents/trash" || path === "/admin/reports")
       data = [];
@@ -100,6 +107,8 @@ const fs = require("node:fs");
         ],
         topDocs: docs.slice(0, 3),
       };
+    else if (path === "/documents/proxy-file/2")
+      return route.fulfill({ contentType: "text/plain", body: "Nội dung tài liệu Python dùng để kiểm thử." });
     else if (/^\/documents\/\d+$/.test(path))
       data = docs[Number(path.split("/").pop()) - 1];
     else if (path === "/payment/plans")
@@ -154,6 +163,11 @@ const fs = require("node:fs");
     "/register",
     "/documents",
     "/documents/1",
+    "/my-documents",
+    "/saved-documents",
+    "/collections",
+    "/groups",
+    "/notifications",
     "/ai-chat",
     "/web-search",
     "/vip",
@@ -243,6 +257,111 @@ const fs = require("node:fs");
   await page.getByLabel("Nhập câu hỏi cho AI").fill("Giải thích React");
   await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
   await page.getByText("Đây là câu trả lời thử nghiệm.").waitFor();
+  await page.goto(base + "/");
+  await page.mouse.move(0, 0);
+  const carousel = page.getByRole("region", { name: "Khám phá các tính năng của DocShare" });
+  const dots = carousel.getByRole("group", { name: "Chọn slide" });
+  const dot = (name) => dots.getByRole("button", { name });
+  const active = async (name) => page.waitForFunction(
+    (label) => document.querySelector(".ds-carousel-dots [aria-current=true]")?.getAttribute("aria-label") === label,
+    name,
+    { timeout: 4000 },
+  );
+  await active("ChatAI");
+  await active("Quản lý tài liệu");
+  await active("Chia sẻ tài liệu");
+  const wrap = await carousel.evaluate((region) =>
+    new Promise((resolve) => {
+      const instance = region.querySelector(".swiper").swiper;
+      instance.once("slideNextTransitionStart", () => resolve(instance.realIndex));
+    }),
+  );
+  assert.equal(wrap, 0, "Autoplay returns from the last slide to the first");
+  await carousel.hover();
+  await page.waitForTimeout(2200);
+  assert.equal(await dot("ChatAI").getAttribute("aria-current"), "true");
+  assert.equal(await carousel.getByRole("button").count(), 3, "Only the three pagination dots remain");
+  await dot("Quản lý tài liệu").click();
+  await active("Quản lý tài liệu");
+  const settle = () => page.waitForFunction(() => !document.querySelector(".ds-carousel .swiper")?.swiper.animating);
+  await settle();
+  await dot("ChatAI").click();
+  await active("ChatAI");
+  await settle();
+  const box = await carousel.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.7, box.y + 110);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.33, box.y + 110, { steps: 12 });
+  await page.mouse.up();
+  await active("Quản lý tài liệu");
+  await settle();
+  await dot("Chia sẻ tài liệu").click();
+  await active("Chia sẻ tài liệu");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(base + "/");
+  await page.mouse.move(0, 0);
+  await active("ChatAI");
+  await page.waitForTimeout(2200);
+  assert.equal(await dot("ChatAI").getAttribute("aria-current"), "true");
+  await page.getByRole("button", { name: "Thu gọn thanh điều hướng" }).click();
+  await page.getByRole("button", { name: "Mở rộng thanh điều hướng" }).waitFor();
+  await page.getByRole("button", { name: "Mở rộng thanh điều hướng" }).click();
+
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto(base + "/");
+  await active("ChatAI");
+  const touchBox = await carousel.boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: x === undefined ? [] : [{ x, y: touchBox.y + 125 }],
+  });
+  await touch("touchStart", touchBox.x + touchBox.width - 23);
+  await touch("touchMove", touchBox.x + touchBox.width * 0.65);
+  await touch("touchMove", touchBox.x + 35);
+  await touch("touchEnd");
+  await active("Quản lý tài liệu");
+  await cdp.detach();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await page.goto(base + "/documents/2");
+  await page.getByRole("button", { name: "Xem trực tuyến" }).click();
+  const drawer = page.getByRole("dialog", { name: "Xem trước tài liệu" });
+  await drawer.getByText("Nội dung tài liệu Python dùng để kiểm thử.").waitFor();
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+
+  await page.goto(base + "/ai-chat?document=2");
+  await page.getByRole("button", { name: "Mở bản xem trước" }).click();
+  const preview = page.getByRole("complementary", { name: "Bản xem trước tài liệu" });
+  await preview.getByText("Nội dung tài liệu Python dùng để kiểm thử.").waitFor();
+  const previewRequests = () => requests.filter(({ path }) => path === "/documents/proxy-file/2").length;
+  const before = previewRequests();
+  await page.getByLabel("Nhập câu hỏi cho AI").fill("Tóm tắt tài liệu Python");
+  await page.getByRole("button", { name: "Gửi câu hỏi" }).click();
+  await page.waitForURL(/conversation=/);
+  await page.getByText("Đây là câu trả lời thử nghiệm.", { exact: true }).last().waitFor();
+  await preview.getByText("Nội dung tài liệu Python dùng để kiểm thử.").waitFor();
+  assert.equal(previewRequests(), before, "Saving a conversation must not fetch or charge for the preview again");
+  console.log("PASS: carousel autoplay, hover, dots, mouse drag, touch swipe, reduced motion, sidebar, preview drawer and parallel AI");
+
+  await page.getByRole("button", { name: "Thông báo", exact: true }).click();
+  await page.getByRole("link", { name: "Xem tất cả thông báo" }).click();
+  await page.getByRole("heading", { name: "Thông báo" }).waitFor();
+  await page.getByText("Bộ sưu tập có tài liệu mới").waitFor();
+
+  await page.goto(base + "/upload");
+  await page.locator("#file-upload").setInputFiles({
+    name: "Kiem-thu-Python.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Nội dung tài liệu Python"),
+  });
+  await page.getByRole("button", { name: "Hoàn tất & Tải lên tài liệu" }).click();
+  await page.getByRole("progressbar", { name: "Tiến trình tải lên" }).waitFor();
+  completeUpload();
+  await page.waitForURL("**/my-documents");
+  console.log("PASS: notification page and upload progress");
   await page.goto(base + "/vip");
   await page.getByRole("button", { name: "Tiếp tục thanh toán" }).click();
   await page.getByText("Quét mã QR thanh toán").waitFor();

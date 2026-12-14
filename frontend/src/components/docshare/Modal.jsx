@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, children, variant = "" }) {
   const ref = useRef(null);
   const id = useId();
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function Modal({ title, onClose, children }) {
     <dialog
       ref={ref}
       aria-labelledby={id}
-      className="ds-modal"
+      className={`ds-modal ${variant ? `ds-modal-${variant}` : ""}`}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
         const elements = [
